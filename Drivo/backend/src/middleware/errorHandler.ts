@@ -10,12 +10,15 @@ export function notFoundHandler(req: Request, _res: Response, next: NextFunction
 }
 
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
+  const requestId = req.correlationId;
+
   if (err instanceof ZodError) {
     res.status(400).json({
       success: false,
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Request validation failed',
+        requestId,
         details: err.issues.map((issue) => ({
           path: issue.path.join('.'),
           message: issue.message,
@@ -27,13 +30,14 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
 
   if (err instanceof AppError) {
     if (!err.isOperational || err.statusCode >= 500) {
-      logger.error({ err, path: req.originalUrl, method: req.method }, err.message);
+      logger.error({ err, requestId, path: req.originalUrl, method: req.method }, err.message);
     }
     res.status(err.statusCode).json({
       success: false,
       error: {
         code: err.code,
         message: err.message,
+        requestId,
         ...(err.details !== undefined ? { details: err.details } : {}),
       },
     });
@@ -47,6 +51,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
         error: {
           code: 'CONFLICT',
           message: 'A record with the provided unique value already exists',
+          requestId,
         },
       });
       return;
@@ -57,18 +62,23 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
         error: {
           code: 'NOT_FOUND',
           message: 'Requested resource was not found',
+          requestId,
         },
       });
       return;
     }
   }
 
-  logger.error({ err, path: req.originalUrl, method: req.method }, 'Unhandled server error');
+  logger.error(
+    { err, requestId, path: req.originalUrl, method: req.method },
+    'Unhandled server error',
+  );
 
   res.status(500).json({
     success: false,
     error: {
       code: 'INTERNAL_SERVER_ERROR',
+      requestId,
       message:
         env.NODE_ENV === 'production'
           ? 'An unexpected error occurred'

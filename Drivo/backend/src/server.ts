@@ -1,10 +1,15 @@
+import './config/telemetry';
 import { createApp } from './app';
 import { env } from './config/env';
 import { logger } from './config/logger';
+import { dbConnectionUp } from './config/metrics';
 import { checkDatabaseConnection, prisma } from './config/prisma';
+import { shutdownTelemetry } from './config/telemetry';
 
 async function bootstrap() {
   const dbHealth = await checkDatabaseConnection();
+  dbConnectionUp.set(dbHealth.status === 'connected' ? 1 : 0);
+
   if (dbHealth.status === 'connected') {
     logger.info({ latencyMs: dbHealth.latencyMs }, 'Connected to PostgreSQL database');
   } else {
@@ -13,14 +18,18 @@ async function bootstrap() {
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {
-    logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Drivo backend server started');
+    logger.info(
+      { port: env.PORT, env: env.NODE_ENV, otelEnabled: env.OTEL_ENABLED },
+      'Drivo backend server started',
+    );
   });
 
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'Shutting down Drivo backend server');
     server.close(async () => {
       await prisma.$disconnect();
-      logger.info('Database connection closed');
+      await shutdownTelemetry();
+      logger.info('Database and telemetry connections closed');
       process.exit(0);
     });
   };

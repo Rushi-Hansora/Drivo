@@ -18,6 +18,93 @@ services:
       retries: 10
       start_period: 10s
 
+  # ---------------------------------------------------------------------------
+  # Observability Stack (Logs: Loki, Metrics: Prometheus, Traces: Tempo + OTel)
+  # Start with: docker compose --profile observability up -d
+  # ---------------------------------------------------------------------------
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.119.0
+    container_name: drivo-otel-collector
+    profiles: ["observability"]
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./observability/otel-collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+    ports:
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
+    depends_on:
+      - tempo
+
+  tempo:
+    image: grafana/tempo:2.7.1
+    container_name: drivo-tempo
+    profiles: ["observability"]
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./observability/tempo.yaml:/etc/tempo.yaml:ro
+      - drivo_tempo_data:/var/tempo
+    ports:
+      - "3200:3200" # Tempo HTTP API
+
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: drivo-loki
+    profiles: ["observability"]
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - ./observability/loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - drivo_loki_data:/loki
+    ports:
+      - "3100:3100" # Loki HTTP API
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: drivo-prometheus
+    profiles: ["observability"]
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - drivo_prometheus_data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: drivo-grafana
+    profiles: ["observability"]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/etc/grafana/provisioning/dashboards/json:ro
+      - drivo_grafana_data:/var/lib/grafana
+    ports:
+      - "3001:3000" # Grafana UI (avoids Next.js port 3000)
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+
 volumes:
   drivo_postgres_data:
+    driver: local
+  drivo_tempo_data:
+    driver: local
+  drivo_loki_data:
+    driver: local
+  drivo_prometheus_data:
+    driver: local
+  drivo_grafana_data:
     driver: local

@@ -15,6 +15,7 @@ Before executing any implementation, refactor, or architecture task in this repo
 
 After completing each user command:
 - Append the new prompt in sequential order (`#N`) to `docs/prompt.md` with date, status, prompt summary, and outputs.
+- Whenever any functionality, module, endpoint, schema model, or infrastructure feature is implemented or updated, update `docs/implementation-specification.md` with full technical specifications and regenerate `docs/drivo-implementation-specification.pdf` by running `python scripts/generate-spec-pdf.py`.
 
 ## Repository Structure
 

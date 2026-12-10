@@ -5,45 +5,40 @@ import { Database, RefreshCw, Server } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { apiFetch } from '@/lib/api/client';
 
-interface HealthResponse {
-  success: boolean;
-  data?: {
-    status: 'ok' | 'degraded';
-    service: string;
-    environment: string;
-    uptimeSeconds: number;
-    database: {
-      status: 'connected' | 'disconnected';
-      latencyMs: number | null;
-    };
+interface HealthData {
+  status: 'ok' | 'degraded';
+  service: string;
+  environment: string;
+  uptimeSeconds: number;
+  database: {
+    status: 'connected' | 'disconnected';
+    latencyMs: number | null;
   };
 }
 
 export function HealthStatusCard() {
   const [loading, setLoading] = useState(true);
-  const [health, setHealth] = useState<HealthResponse['data'] | null>(null);
+  const [health, setHealth] = useState<HealthData | null>(null);
+  const [requestId, setRequestId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1';
 
   const fetchHealth = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${apiBaseUrl}/health`, { cache: 'no-store' });
-      const payload = (await response.json()) as HealthResponse;
-      if (!payload.data) {
-        throw new Error('Unexpected health response');
-      }
-      setHealth(payload.data);
+      const result = await apiFetch<HealthData>('/health');
+      setHealth(result.data);
+      setRequestId(result.requestId);
     } catch {
       setHealth(null);
+      setRequestId(null);
       setError('Backend API is offline or unreachable');
     } finally {
       setLoading(false);
     }
-  }, [apiBaseUrl]);
+  }, []);
 
   useEffect(() => {
     void fetchHealth();
@@ -57,7 +52,10 @@ export function HealthStatusCard() {
             <Server className="h-5 w-5" />
             System Health Check
           </CardTitle>
-          <CardDescription>Live connectivity check against GET /api/v1/health</CardDescription>
+          <CardDescription>
+            Live connectivity check against GET /api/v1/health
+            {requestId ? ` • Trace ID: ${requestId.slice(0, 8)}...` : ''}
+          </CardDescription>
         </div>
         <Button variant="outline" size="sm" onClick={() => void fetchHealth()} disabled={loading}>
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />

@@ -86,3 +86,26 @@ This file maintains an ordered, chronological record of all user prompts and com
   - Created `.github/workflows/drivo-ci.yml` at the Git repository root (`D:\sem 8 project\.github\workflows\drivo-ci.yml`) with jobs for `backend-ci` (ephemeral Postgres 16, Prisma generate/migrate/seed, format check, typecheck, lint, tests, build), `frontend-ci` (typecheck, lint, Next.js build), `docker-validation`, and `deploy-production` (optional Render deploy hook on `main`).
   - Added `Drivo/backend/Dockerfile` and `Drivo/backend/.dockerignore`.
   - Verified backend CI suite (`format:check`, `typecheck`, `lint`, `5/5` tests, `build`) and `docker compose -f Drivo/infrastructure/docker-compose.yml config --quiet`.
+
+### 9. Set Up Logs, Metrics, Traces & DevOps Best Practices
+- **Date:** 2026-12-10
+- **Status:** Completed
+- **Prompt:**
+  > Set up logs, metrics, and traces across the entire project using the best tools, along with related DevOps best practices.
+- **Actions / Output:**
+  - **Logs**: Enhanced Pino structured logging with `X-Request-Id` correlation middleware, `traceId`/`spanId` mixin injection, and optional `pino-loki` transport (`LOKI_URL`) shipping to **Grafana Loki**.
+  - **Metrics**: Added `prom-client` metrics (`drivo_http_requests_total`, `drivo_http_request_duration_seconds`, `drivo_http_requests_in_flight`, `drivo_db_up`, Node.js runtime metrics) exposed at `GET /metrics` and scraped by **Prometheus**.
+  - **Traces**: Configured **OpenTelemetry** in `backend/src/config/telemetry.ts` (Express, HTTP, and Prisma instrumentation) and `frontend/src/instrumentation.ts` (`@vercel/otel`), plus `X-Request-Id` propagation in `frontend/src/lib/api/client.ts`, exporting OTLP traces through **OTel Collector** to **Grafana Tempo**.
+  - **Grafana Stack**: Added `observability` profile in `infrastructure/docker-compose.yml` with pre-provisioned datasources (Trace↔Log correlation) and `drivo-overview.json` dashboard in `infrastructure/observability/`.
+  - **DevOps Best Practices**: Added `/api/v1/health/live` & `/ready` probes, `frontend/Dockerfile` (`output: 'standalone'`), `.nvmrc`, `.editorconfig`, `.github/dependabot.yml`, and updated `.github/workflows/drivo-ci.yml` + `.agents/rules/devops-and-quality.md`.
+
+### 10. Maintain Living Implementation Specification PDF
+- **Date:** 2026-12-10
+- **Status:** Completed
+- **Prompt:**
+  > From the start through the current state and for all future work, maintain one PDF documenting every implemented functionality with proper technical specifications.
+- **Actions / Output:**
+  - Created `docs/implementation-specification.md` covering all implemented functionality from project inception through Week 1, CI/CD, and Observability.
+  - Created `scripts/generate-spec-pdf.py` to compile `docs/implementation-specification.md` into `docs/drivo-implementation-specification.pdf` (6 pages, `420,676` bytes).
+  - Updated `.agents/rules/project-rules.md` to enforce updating `docs/implementation-specification.md` and regenerating `docs/drivo-implementation-specification.pdf` after every future feature implementation.
+  - Updated `README.md` with links to the specification and generator script.

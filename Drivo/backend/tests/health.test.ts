@@ -1,7 +1,8 @@
 import express from 'express';
 import request from 'supertest';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { correlationIdMiddleware } from '../src/middleware/correlationId';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { validateRequest } from '../src/middleware/validateRequest';
 import { AppError } from '../src/utils/appError';
@@ -18,7 +19,7 @@ vi.mock('../src/config/prisma', () => ({
 
 import { createApp } from '../src/app';
 
-describe('Week 1 Core Backend Infrastructure', () => {
+describe('Week 1 Core Backend & Observability Infrastructure', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -30,6 +31,7 @@ describe('Week 1 Core Backend Infrastructure', () => {
     const res = await request(app).get('/api/v1/health');
 
     expect(res.status).toBe(200);
+    expect(res.headers['x-request-id']).toBeTruthy();
     expect(res.body.success).toBe(true);
     expect(res.body.data.status).toBe('ok');
     expect(res.body.data.service).toBe('drivo-backend');
@@ -48,17 +50,53 @@ describe('Week 1 Core Backend Infrastructure', () => {
     expect(res.body.data.database).toEqual({ status: 'disconnected', latencyMs: null });
   });
 
-  it('returns 404 JSON from centralized error handler for unknown routes', async () => {
+  it('GET /api/v1/health/live and /ready behave as liveness and readiness probes', async () => {
     const app = createApp();
-    const res = await request(app).get('/api/v1/does-not-exist');
+    const liveRes = await request(app).get('/api/v1/health/live');
+    expect(liveRes.status).toBe(200);
+    expect(liveRes.body.data.status).toBe('alive');
+
+    mockCheckDb.mockResolvedValue({ status: 'connected', latencyMs: 2 });
+    const readyOk = await request(app).get('/api/v1/health/ready');
+    expect(readyOk.status).toBe(200);
+    expect(readyOk.body.data.status).toBe('ready');
+
+    mockCheckDb.mockResolvedValue({ status: 'disconnected', latencyMs: null });
+    const readyFail = await request(app).get('/api/v1/health/ready');
+    expect(readyFail.status).toBe(503);
+    expect(readyFail.body.data.status).toBe('not_ready');
+  });
+
+  it('propagates incoming X-Request-Id header into response and errors', async () => {
+    const app = createApp();
+    const res = await request(app)
+      .get('/api/v1/does-not-exist')
+      .set('X-Request-Id', 'req-trace-123');
 
     expect(res.status).toBe(404);
+    expect(res.headers['x-request-id']).toBe('req-trace-123');
     expect(res.body.success).toBe(false);
     expect(res.body.error.code).toBe('ROUTE_NOT_FOUND');
+    expect(res.body.error.requestId).toBe('req-trace-123');
+  });
+
+  it('GET /metrics exposes Prometheus metrics including drivo_db_up and HTTP counters', async () => {
+    mockCheckDb.mockResolvedValue({ status: 'connected', latencyMs: 1 });
+    const app = createApp();
+
+    await request(app).get('/api/v1/health/live');
+    const metricsRes = await request(app).get('/metrics');
+
+    expect(metricsRes.status).toBe(200);
+    expect(metricsRes.headers['content-type']).toContain('text/plain');
+    expect(metricsRes.text).toContain('drivo_db_up');
+    expect(metricsRes.text).toContain('drivo_http_requests_total');
+    expect(metricsRes.text).toContain('drivo_http_request_duration_seconds');
   });
 
   it('validateRequest returns 400 with field errors for invalid payload', async () => {
     const testApp = express();
+    testApp.use(correlationIdMiddleware);
     testApp.use(express.json());
     testApp.post(
       '/test',
@@ -87,18 +125,20 @@ describe('Week 1 Core Backend Infrastructure', () => {
 
   it('errorHandler formats AppError responses consistently', async () => {
     const testApp = express();
+    testApp.use(correlationIdMiddleware);
     testApp.get('/boom', (_req, _res, next) => {
       next(new AppError('Conflict detected', 409, 'CONFLICT_ERROR'));
     });
     testApp.use(errorHandler);
 
-    const res = await request(testApp).get('/boom');
+    const res = await request(testApp).get('/boom').set('X-Request-Id', 'err-999');
     expect(res.status).toBe(409);
     expect(res.body).toEqual({
       success: false,
       error: {
         code: 'CONFLICT_ERROR',
         message: 'Conflict detected',
+        requestId: 'err-999',
       },
     });
   });

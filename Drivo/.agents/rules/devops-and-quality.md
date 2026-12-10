@@ -1,29 +1,31 @@
 ---
 trigger: model_decision
-description: DevOps, Docker, CI/CD, database migrations, and testing rules for Drivo.
+description: DevOps, Docker, CI/CD, observability (logs/metrics/traces), migrations, and testing rules for Drivo.
 ---
 
-# Drivo — DevOps, Testing & Quality Rules
+# Drivo — DevOps, Observability & Quality Rules
 
 ## Local Environment & Containers
 
-- Run PostgreSQL locally via `infrastructure/docker-compose.yml` so all environments match production PostgreSQL behavior.
+- Run PostgreSQL locally via `infrastructure/docker-compose.yml` (`postgres:16-alpine`).
+- Start the full observability stack when needed via `docker compose -f infrastructure/docker-compose.yml --profile observability up -d` (OpenTelemetry Collector, Prometheus, Grafana Loki, Grafana Tempo, Grafana).
 - Validate all environment variables at startup using Zod; keep `.env.example` updated whenever a new variable is introduced.
-- Keep `scripts/` clean for database seeding (`seed`), backup (`pg_dump`), and maintenance utilities.
+- Keep `scripts/` clean for database seeding (`seed.ps1`), backup, and maintenance utilities.
+
+## Three Pillars of Observability (Logs, Metrics, Traces)
+
+- **Logs**: Use structured **Pino** JSON logging (`traceId`, `spanId`, `requestId` injected automatically via `mixin` and `X-Request-Id` correlation middleware). Optional direct push to **Grafana Loki** via `LOKI_URL`.
+- **Metrics**: Expose Prometheus metrics at `GET /metrics` (`prom-client`: `drivo_http_requests_total`, `drivo_http_request_duration_seconds`, `drivo_http_requests_in_flight`, `drivo_db_up`, plus Node.js runtime metrics). Protect `/metrics` with `METRICS_TOKEN` in production.
+- **Traces**: Use **OpenTelemetry** (`backend/src/config/telemetry.ts` with Express + HTTP + Prisma instrumentation; `frontend/src/instrumentation.ts` with `@vercel/otel`) exporting OTLP/HTTP traces to the OpenTelemetry Collector / **Grafana Tempo** when `OTEL_ENABLED=true`.
+- **Health Probes**: Expose `GET /api/v1/health`, `/api/v1/health/live`, and `/api/v1/health/ready` for container/orchestrator readiness and UptimeRobot monitoring.
 
 ## Database Migrations
 
 - Never edit applied Prisma migration files manually in place; generate new additive migrations with `prisma migrate dev` locally and apply with `prisma migrate deploy` in CI/staging/production.
 - Keep seed scripts idempotent (`upsert`) so they can run safely multiple times.
 
-## Testing Standards
+## Testing & CI/CD Standards
 
-- **Backend**: Write unit tests (Vitest/Jest) for pricing calculations, promo validation, and date-overlap logic; write Supertest integration tests against a test PostgreSQL DB (including concurrent booking race-condition tests).
-- **Frontend**: Write component/hook tests for critical UI flows and Playwright E2E tests for core journeys (search → quote → booking → payment → staff pickup/return).
-- Do not mark a feature or milestone complete until typecheck (`tsc --noEmit`), linting, and relevant tests pass.
-
-## CI/CD & Production Operations
-
-- All PRs must pass GitHub Actions CI checks (typecheck, lint, tests, Prisma migration check, Docker build validation).
-- Deploy frontend to **Vercel**, backend to **Render**, and PostgreSQL to **Neon** or **Supabase** (free/student tiers).
-- Expose `GET /api/v1/health` for Render readiness probes and UptimeRobot monitoring, use structured logging (`pino`), and configure Sentry error tracking in production.
+- **Backend**: Unit and Supertest integration tests (`npm test`), typecheck (`npm run typecheck`), ESLint (`npm run lint`), Prettier (`npm run format:check`), and `npm run build`.
+- **Frontend**: Typecheck (`npm run typecheck`), ESLint (`npm run lint`), and Next.js build (`npm run build`), plus Playwright E2E tests in later milestones.
+- All PRs must pass `.github/workflows/drivo-ci.yml` (including Docker Compose & image build validation), and Dependabot (`.github/dependabot.yml`) keeps npm/GitHub Actions dependencies patched.
