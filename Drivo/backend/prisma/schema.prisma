@@ -1,0 +1,398 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+enum KycStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Transmission {
+  AUTOMATIC
+  MANUAL
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  ELECTRIC
+  HYBRID
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  RENTED
+  MAINTENANCE
+  RETIRED
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentType {
+  RENTAL
+  DEPOSIT
+  EXTRA_CHARGE
+  REFUND
+}
+
+enum PaymentProvider {
+  STRIPE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum InspectionType {
+  PICKUP
+  RETURN
+}
+
+enum MaintenanceStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  fullName     String   @map("full_name")
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  phone        String?
+  role         UserRole @default(CUSTOMER)
+  branchId     String?  @map("branch_id") @db.Uuid
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  branch              Branch?           @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  customerProfile     CustomerProfile?  @relation("CustomerUserProfile")
+  verifiedProfiles    CustomerProfile[] @relation("VerifiedByStaff")
+  bookings            Booking[]         @relation("CustomerBookings")
+  payments            Payment[]
+  inspections         Inspection[]      @relation("StaffInspections")
+  loggedMaintenances  MaintenanceLog[]  @relation("MaintenanceLoggedBy")
+  reviews             Review[]
+  auditLogs           AuditLog[]
+
+  @@index([role])
+  @@index([branchId])
+  @@map("users")
+}
+
+model CustomerProfile {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @unique @map("user_id") @db.Uuid
+  licenseNumber   String?   @map("license_number")
+  licenseExpiry   DateTime? @map("license_expiry")
+  licenseFrontUrl String?   @map("license_front_url")
+  licenseBackUrl  String?   @map("license_back_url")
+  kycStatus       KycStatus @default(PENDING) @map("kyc_status")
+  rejectionReason String?   @map("rejection_reason")
+  verifiedById    String?   @map("verified_by") @db.Uuid
+  verifiedAt      DateTime? @map("verified_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  user       User  @relation("CustomerUserProfile", fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy User? @relation("VerifiedByStaff", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([kycStatus])
+  @@map("customer_profiles")
+}
+
+model Branch {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  address     String
+  city        String
+  state       String
+  postalCode  String   @map("postal_code")
+  phone       String
+  email       String
+  openingTime String   @map("opening_time")
+  closingTime String   @map("closing_time")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  staff          User[]
+  vehicles       Vehicle[]
+  pickupBookings Booking[] @relation("PickupBranch")
+  returnBookings Booking[] @relation("ReturnBranch")
+
+  @@unique([name, city])
+  @@index([city, isActive])
+  @@map("branches")
+}
+
+model VehicleCategory {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String   @unique
+  description   String?
+  baseDailyRate Decimal  @map("base_daily_rate") @db.Decimal(10, 2)
+  depositAmount Decimal  @map("deposit_amount") @db.Decimal(10, 2)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  vehicles Vehicle[]
+
+  @@map("vehicle_categories")
+}
+
+model Vehicle {
+  id                String        @id @default(uuid()) @db.Uuid
+  branchId          String        @map("branch_id") @db.Uuid
+  categoryId        String        @map("category_id") @db.Uuid
+  make              String
+  model             String
+  year              Int
+  licensePlate      String        @unique @map("license_plate")
+  vin               String        @unique
+  transmission      Transmission
+  fuelType          FuelType      @map("fuel_type")
+  seats             Int
+  mileage           Int           @default(0)
+  dailyRateOverride Decimal?      @map("daily_rate_override") @db.Decimal(10, 2)
+  status            VehicleStatus @default(AVAILABLE)
+  features          Json          @default("[]")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  branch          Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  category        VehicleCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images          VehicleImage[]
+  bookings        Booking[]
+  inspections     Inspection[]
+  maintenanceLogs MaintenanceLog[]
+  reviews         Review[]
+
+  @@index([branchId, status])
+  @@index([categoryId])
+  @@map("vehicles")
+}
+
+model VehicleImage {
+  id        String  @id @default(uuid()) @db.Uuid
+  vehicleId String  @map("vehicle_id") @db.Uuid
+  imageUrl  String  @map("image_url")
+  isPrimary Boolean @default(false) @map("is_primary")
+  sortOrder Int     @default(0) @map("sort_order")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+  @@map("vehicle_images")
+}
+
+model Addon {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  dailyPrice  Decimal  @map("daily_price") @db.Decimal(10, 2)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  bookingAddons BookingAddon[]
+
+  @@map("addons")
+}
+
+model PromoCode {
+  id               String       @id @default(uuid()) @db.Uuid
+  code             String       @unique
+  discountType     DiscountType @map("discount_type")
+  discountValue    Decimal      @map("discount_value") @db.Decimal(10, 2)
+  minBookingAmount Decimal      @default(0) @map("min_booking_amount") @db.Decimal(10, 2)
+  validFrom        DateTime     @map("valid_from")
+  validUntil       DateTime     @map("valid_until")
+  maxUses          Int?         @map("max_uses")
+  currentUses      Int          @default(0) @map("current_uses")
+  isActive         Boolean      @default(true) @map("is_active")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  bookings Booking[]
+
+  @@map("promo_codes")
+}
+
+model Booking {
+  id                 String        @id @default(uuid()) @db.Uuid
+  bookingCode        String        @unique @map("booking_code")
+  customerId         String        @map("customer_id") @db.Uuid
+  vehicleId          String        @map("vehicle_id") @db.Uuid
+  pickupBranchId     String        @map("pickup_branch_id") @db.Uuid
+  returnBranchId     String        @map("return_branch_id") @db.Uuid
+  promoCodeId        String?       @map("promo_code_id") @db.Uuid
+  pickupAt           DateTime      @map("pickup_at")
+  returnAt           DateTime      @map("return_at")
+  actualReturnedAt   DateTime?     @map("actual_returned_at")
+  expiresAt          DateTime?     @map("expires_at")
+  status             BookingStatus @default(PENDING_PAYMENT)
+  baseAmount         Decimal       @map("base_amount") @db.Decimal(10, 2)
+  addonsAmount       Decimal       @default(0) @map("addons_amount") @db.Decimal(10, 2)
+  discountAmount     Decimal       @default(0) @map("discount_amount") @db.Decimal(10, 2)
+  taxAmount          Decimal       @default(0) @map("tax_amount") @db.Decimal(10, 2)
+  totalAmount        Decimal       @map("total_amount") @db.Decimal(10, 2)
+  depositAmount      Decimal       @default(0) @map("deposit_amount") @db.Decimal(10, 2)
+  cancellationReason String?       @map("cancellation_reason")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  customer      User           @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
+  vehicle       Vehicle        @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  pickupBranch  Branch         @relation("PickupBranch", fields: [pickupBranchId], references: [id], onDelete: Restrict)
+  returnBranch  Branch         @relation("ReturnBranch", fields: [returnBranchId], references: [id], onDelete: Restrict)
+  promoCode     PromoCode?     @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  bookingAddons BookingAddon[]
+  payments      Payment[]
+  inspections   Inspection[]
+  review        Review?
+
+  @@index([vehicleId, status, pickupAt, returnAt])
+  @@index([customerId, status])
+  @@index([pickupBranchId, pickupAt])
+  @@map("bookings")
+}
+
+model BookingAddon {
+  id        String  @id @default(uuid()) @db.Uuid
+  bookingId String  @map("booking_id") @db.Uuid
+  addonId   String  @map("addon_id") @db.Uuid
+  quantity  Int     @default(1)
+  unitPrice Decimal @map("unit_price") @db.Decimal(10, 2)
+  totalPrice Decimal @map("total_price") @db.Decimal(10, 2)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  addon   Addon   @relation(fields: [addonId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, addonId])
+  @@map("booking_addons")
+}
+
+model Payment {
+  id                String          @id @default(uuid()) @db.Uuid
+  bookingId         String          @map("booking_id") @db.Uuid
+  customerId        String          @map("customer_id") @db.Uuid
+  amount            Decimal         @db.Decimal(10, 2)
+  currency          String          @default("USD")
+  paymentType       PaymentType     @map("payment_type")
+  provider          PaymentProvider @default(STRIPE)
+  providerPaymentId String?         @unique @map("provider_payment_id")
+  status            PaymentStatus   @default(PENDING)
+  paidAt            DateTime?       @map("paid_at")
+  metadata          Json?
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer User    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, status])
+  @@map("payments")
+}
+
+model Inspection {
+  id              String         @id @default(uuid()) @db.Uuid
+  bookingId       String         @map("booking_id") @db.Uuid
+  vehicleId       String         @map("vehicle_id") @db.Uuid
+  staffId         String         @map("staff_id") @db.Uuid
+  type            InspectionType
+  odometerReading Int            @map("odometer_reading")
+  fuelLevel       Int            @map("fuel_level")
+  exteriorNotes   String?        @map("exterior_notes")
+  damageReported  Boolean        @default(false) @map("damage_reported")
+  damageFee       Decimal        @default(0) @map("damage_fee") @db.Decimal(10, 2)
+  photoUrls       Json           @default("[]") @map("photo_urls")
+  inspectedAt     DateTime       @default(now()) @map("inspected_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  staff   User    @relation("StaffInspections", fields: [staffId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, type])
+  @@map("inspections")
+}
+
+model MaintenanceLog {
+  id             String            @id @default(uuid()) @db.Uuid
+  vehicleId      String            @map("vehicle_id") @db.Uuid
+  loggedById     String            @map("logged_by") @db.Uuid
+  title          String
+  description    String?
+  cost           Decimal?          @db.Decimal(10, 2)
+  scheduledStart DateTime          @map("scheduled_start")
+  scheduledEnd   DateTime          @map("scheduled_end")
+  status         MaintenanceStatus @default(SCHEDULED)
+  completedAt    DateTime?         @map("completed_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  vehicle  Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  loggedBy User    @relation("MaintenanceLoggedBy", fields: [loggedById], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId, status, scheduledStart, scheduledEnd])
+  @@map("maintenance_logs")
+}
+
+model Review {
+  id         String   @id @default(uuid()) @db.Uuid
+  bookingId  String   @unique @map("booking_id") @db.Uuid
+  customerId String   @map("customer_id") @db.Uuid
+  vehicleId  String   @map("vehicle_id") @db.Uuid
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  booking  Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customer User    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  vehicle  Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+  @@map("reviews")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  payload    Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@map("audit_logs")
+}

@@ -8,11 +8,11 @@ This roadmap assumes iterative weekly milestones with continuous integration and
 
 ### Month 1: Foundation, Core Catalog & Authentication (Weeks 1–4)
 
-#### Week 1: Project Setup, Tooling & Database Modeling
-- Initialize `backend/` (Node.js, Express, TypeScript, Prisma, ESLint, Prettier) and `frontend/` (Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui).
-- Set up local PostgreSQL via Docker Compose (`infrastructure/docker-compose.yml`).
-- Author the complete Prisma schema (`users`, `customer_profiles`, `branches`, `vehicle_categories`, `vehicles`, `bookings`, `payments`, `inspections`, `maintenance_logs`, `reviews`, `audit_logs`) and run initial migration + seed script (`scripts/`).
-- Implement `GET /api/v1/health`, centralized error handler, request validation middleware (Zod), and structured logging.
+#### Week 1: Project Setup, Tooling & Database Modeling (Completed)
+- [x] Initialize `backend/` (Node.js, Express, TypeScript, Prisma, ESLint, Prettier, Zod) and `frontend/` (Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, Lucide Icons).
+- [x] Set up local PostgreSQL 16 via Docker Compose (`infrastructure/docker-compose.yml`).
+- [x] Author the complete Prisma schema (`users`, `customer_profiles`, `branches`, `vehicle_categories`, `vehicles`, `vehicle_images`, `addons`, `promo_codes`, `bookings`, `booking_addons`, `payments`, `inspections`, `maintenance_logs`, `reviews`, `audit_logs`) and run initial migration + seed script (`backend/prisma/seed.ts`, `scripts/seed.ps1`).
+- [x] Implement `GET /api/v1/health` with live PostgreSQL check, centralized error handler, Zod validation middleware, and Pino structured logging.
 
 #### Week 2: Authentication, RBAC & User Profiles
 - Implement registration, login, JWT access + HTTP-only refresh token rotation, and logout.

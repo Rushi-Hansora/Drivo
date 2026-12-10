@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: drivo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-drivo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-drivo_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-drivo_db}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - drivo_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-drivo} -d ${POSTGRES_DB:-drivo_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  drivo_postgres_data:
+    driver: local
