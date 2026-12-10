@@ -67,3 +67,22 @@ This file maintains an ordered, chronological record of all user prompts and com
   - Created 15-model `backend/prisma/schema.prisma`, applied initial migration, and seeded 3 branches, 4 vehicle categories, and 6 vehicles (`backend/prisma/seed.ts` & `scripts/seed.ps1`).
   - Initialized `frontend/` with Next.js App Router, TypeScript, Tailwind CSS v4, `shadcn/ui` components, Lucide Icons, and a live `HealthStatusCard` UI.
   - Verified typechecks, linting, builds, unit/API tests, PostgreSQL container, and live backend + frontend HTTP responses.
+
+### 7. Run Frontend and Backend
+- **Date:** 2026-12-10
+- **Status:** Completed
+- **Prompt:**
+  > Run frontend and backend.
+- **Actions / Output:**
+  - Verified Docker Desktop and PostgreSQL 16 container (`drivo-postgres` on port `5433`) are running and healthy, and re-ran `npm run prisma:seed` (`3` branches, `4` categories, `6` vehicles).
+  - Verified live backend (`http://localhost:5000/api/v1/health` returning `200`, `status: "ok"`, `database.status: "connected"`) and live frontend (`http://localhost:3000` returning HTTP `200`).
+
+### 8. Build CI/CD Pipeline for Current Project
+- **Date:** 2026-12-10
+- **Status:** Completed (Awaiting User Approval for Week 2)
+- **Prompt:**
+  > For the current project, if any CI/CD pipeline is required, build it.
+- **Actions / Output:**
+  - Created `.github/workflows/drivo-ci.yml` at the Git repository root (`D:\sem 8 project\.github\workflows\drivo-ci.yml`) with jobs for `backend-ci` (ephemeral Postgres 16, Prisma generate/migrate/seed, format check, typecheck, lint, tests, build), `frontend-ci` (typecheck, lint, Next.js build), `docker-validation`, and `deploy-production` (optional Render deploy hook on `main`).
+  - Added `Drivo/backend/Dockerfile` and `Drivo/backend/.dockerignore`.
+  - Verified backend CI suite (`format:check`, `typecheck`, `lint`, `5/5` tests, `build`) and `docker compose -f Drivo/infrastructure/docker-compose.yml config --quiet`.
