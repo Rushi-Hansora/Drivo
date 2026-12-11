@@ -15,10 +15,10 @@ This roadmap assumes iterative weekly milestones with continuous integration and
 - [x] Implement `GET /api/v1/health` with live PostgreSQL check, centralized error handler, Zod validation middleware, and Pino structured logging.
 
 #### Week 2: Authentication, RBAC & User Profiles
-- Implement registration, login, JWT access + HTTP-only refresh token rotation, and logout.
-- Implement RBAC middleware (`CUSTOMER`, `STAFF`, `ADMIN`) and route protection on Next.js.
-- Build Auth UI pages (Login, Register) and Customer Profile page.
-- Integrate Cloudinary/Supabase Storage upload flow for KYC driver's license documents + Staff KYC review queue.
+- [x] Implement registration, login, JWT access + HTTP-only refresh token rotation, and logout (plus email verification, password reset/change, staff invite, and session management).
+- [x] Implement RBAC middleware (`CUSTOMER`, `STAFF`, `ADMIN`) and route protection on Next.js (`RoleGuard`).
+- [x] Build Auth UI pages (`login`, `register`, `verify-email`, `forgot-password`, `reset-password`, `accept-invite`, `account/security`) and Customer/Staff/Admin dashboards.
+- [ ] Integrate Cloudinary/Supabase Storage upload flow for KYC driver's license documents + Staff KYC review queue.
 
 #### Week 3: Branch & Fleet Management (Backend + Admin UI)
 - Implement Branch CRUD APIs and Vehicle Category CRUD APIs.

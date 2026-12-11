@@ -43,8 +43,13 @@ jobs:
       NODE_ENV: test
       PORT: 5000
       LOG_LEVEL: silent
-      CORS_ORIGIN: http://localhost:3000
+      TRUST_PROXY: 1
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001
+      FRONTEND_URL: http://localhost:3000
       DATABASE_URL: postgresql://drivo:drivo_dev_password@localhost:5432/drivo_db?schema=public
+      TEST_DATABASE_URL: postgresql://drivo:drivo_dev_password@localhost:5432/drivo_db?schema=public
+      JWT_ACCESS_SECRET: ci_test_only_secret_key_that_is_over_64_characters_long_for_github_actions
+      COOKIE_SECURE: false
 
     steps:
       - name: Checkout repository
@@ -92,7 +97,7 @@ jobs:
         working-directory: Drivo/frontend
 
     env:
-      NEXT_PUBLIC_API_URL: http://localhost:5000/api/v1
+      BACKEND_INTERNAL_URL: http://localhost:5000
 
     steps:
       - name: Checkout repository

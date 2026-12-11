@@ -1,6 +1,8 @@
-import { Car, CheckCircle2, Layers, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Car, CheckCircle2, Layers, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
 import { HealthStatusCard } from '@/components/health-status-card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const milestones = [
@@ -11,31 +13,42 @@ const milestones = [
   },
   {
     icon: ShieldCheck,
-    title: 'PostgreSQL 16 Schema',
-    description: '15 relational models configured for branches, fleet, bookings, and inspections.',
+    title: 'JWT & Session Security',
+    description: 'In-memory access tokens, HttpOnly Strict refresh rotation, and RBAC.',
   },
   {
     icon: CheckCircle2,
-    title: 'Week 1 Foundation Ready',
-    description: 'Environment initialized. Auth and booking modules begin in Weeks 2–6.',
+    title: 'PostgreSQL 16 + Mailpit',
+    description: 'Transactional session tracking, email verification, and observability.',
   },
 ];
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center gap-8 px-6 py-12">
+    <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-5xl flex-col justify-center gap-8 px-6 py-12">
       <section className="space-y-4">
         <Badge variant="secondary" className="gap-1.5">
           <Car className="h-3.5 w-3.5" />
-          Drivo Platform • Week 1 Environment
+          Drivo Platform • Feature 1: JWT Authentication
         </Badge>
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
           Drivo Car Rental Management System
         </h1>
         <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
           Multi-branch fleet operations, concurrency-safe bookings, digital pickup &amp; return
-          inspections, and real-time analytics.
+          inspections, and role-based access control.
         </p>
+        <div className="flex flex-wrap gap-3 pt-1">
+          <Link href="/login">
+            <Button className="gap-1.5">
+              Sign in
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+          <Link href="/register">
+            <Button variant="outline">Create customer account</Button>
+          </Link>
+        </div>
       </section>
 
       <HealthStatusCard />

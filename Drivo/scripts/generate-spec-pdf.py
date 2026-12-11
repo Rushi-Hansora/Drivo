@@ -1,7 +1,8 @@
-"""Generate docs/drivo-implementation-specification.pdf from docs/implementation-specification.md.
+"""Generate Drivo specification PDFs from Markdown sources.
 
-Uses standard-library Python Markdown-to-HTML conversion and headless Microsoft Edge
-or Google Chrome (--print-to-pdf) so no external Python/Node packages are required.
+Generates:
+  - docs/drivo-implementation-specification.pdf (from docs/implementation-specification.md)
+  - docs/drivo-auth-specification.pdf (from docs/auth-architecture-spec.md, if present)
 """
 
 from __future__ import annotations
@@ -14,9 +15,18 @@ import sys
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-MD_PATH = ROOT_DIR / "docs" / "implementation-specification.md"
-HTML_PATH = ROOT_DIR / "docs" / ".spec-render-temp.html"
-PDF_PATH = ROOT_DIR / "docs" / "drivo-implementation-specification.pdf"
+SPECS = [
+    (
+        ROOT_DIR / "docs" / "implementation-specification.md",
+        ROOT_DIR / "docs" / "drivo-implementation-specification.pdf",
+        "Drivo — Implementation Specification",
+    ),
+    (
+        ROOT_DIR / "docs" / "auth-architecture-spec.md",
+        ROOT_DIR / "docs" / "drivo-auth-specification.pdf",
+        "Drivo — Authentication Architecture & Trade-Offs Specification",
+    ),
+]
 
 BROWSER_CANDIDATES = [
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
@@ -27,24 +37,11 @@ BROWSER_CANDIDATES = [
 
 def format_inline(text: str) -> str:
     escaped = html.escape(text, quote=False)
-    # Restore escaped \$ used for prose prices
     escaped = escaped.replace(r"\$", "$")
-    # Inline code
-    escaped = re.sub(
-        r"`([^`]+)`",
-        lambda m: f"<code>{m.group(1)}</code>",
-        escaped,
-    )
-    # Bold
+    escaped = re.sub(r"`([^`]+)`", lambda m: f"<code>{m.group(1)}</code>", escaped)
     escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escaped)
-    # Italic
     escaped = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", escaped)
-    # Links [label](url)
-    escaped = re.sub(
-        r"\[([^\]]+)\]\(([^)]+)\)",
-        r'<a href="\2">\1</a>',
-        escaped,
-    )
+    escaped = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', escaped)
     return escaped
 
 
@@ -61,7 +58,11 @@ def parse_table(lines: list[str], start: int) -> tuple[str, int]:
         return f"<p>{format_inline(lines[start])}</p>", start + 1
 
     header = rows[0]
-    body = rows[2:] if all(re.fullmatch(r":?-{3,}:?", c.replace(" ", "")) for c in rows[1]) else rows[1:]
+    body = (
+        rows[2:]
+        if all(re.fullmatch(r":?-{3,}:?", c.replace(" ", "")) for c in rows[1])
+        else rows[1:]
+    )
 
     parts = ["<table><thead><tr>"]
     for col in header:
@@ -86,14 +87,12 @@ def markdown_to_html(md_text: str) -> str:
 
     def close_lists() -> None:
         while list_stack:
-            tag = list_stack.pop()
-            out.append(f"</{tag}>")
+            out.append(f"</{list_stack.pop()}>")
 
     while i < len(lines):
         line = lines[i]
         stripped = line.strip()
 
-        # Fenced code block
         if stripped.startswith("```"):
             close_lists()
             if not in_code:
@@ -121,7 +120,6 @@ def markdown_to_html(md_text: str) -> str:
             i += 1
             continue
 
-        # Headings
         heading_match = re.match(r"^(#{1,4})\s+(.+)$", stripped)
         if heading_match:
             close_lists()
@@ -130,21 +128,18 @@ def markdown_to_html(md_text: str) -> str:
             i += 1
             continue
 
-        # Tables
         if stripped.startswith("|") and i + 1 < len(lines) and lines[i + 1].strip().startswith("|"):
             close_lists()
             table_html, i = parse_table(lines, i)
             out.append(table_html)
             continue
 
-        # Blockquote
         if stripped.startswith(">"):
             close_lists()
             out.append(f"<blockquote>{format_inline(stripped.lstrip('> '))}</blockquote>")
             i += 1
             continue
 
-        # Lists (unordered or ordered)
         ul_match = re.match(r"^(\s*)[-*]\s+(.+)$", line)
         ol_match = re.match(r"^(\s*)\d+\.\s+(.+)$", line)
         if ul_match or ol_match:
@@ -158,7 +153,6 @@ def markdown_to_html(md_text: str) -> str:
             i += 1
             continue
 
-        # Paragraph
         close_lists()
         para_lines = [stripped]
         i += 1
@@ -176,117 +170,31 @@ def markdown_to_html(md_text: str) -> str:
     return "\n".join(out)
 
 
-def build_document(body_html: str) -> str:
+def build_document(title: str, body_html: str) -> str:
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Drivo — Implementation Specification</title>
+  <title>{html.escape(title)}</title>
   <style>
-    @page {{
-      size: A4;
-      margin: 16mm 15mm 18mm 15mm;
-    }}
-    body {{
-      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
-      color: #0f172a;
-      font-size: 10.2pt;
-      line-height: 1.5;
-      margin: 0;
-    }}
-    h1 {{
-      font-size: 20pt;
-      color: #0f172a;
-      border-bottom: 2px solid #0f172a;
-      padding-bottom: 6px;
-      margin-top: 0;
-      margin-bottom: 10px;
-    }}
-    h2 {{
-      font-size: 13.5pt;
-      color: #1e293b;
-      border-bottom: 1px solid #cbd5e1;
-      padding-bottom: 3px;
-      margin-top: 18px;
-      margin-bottom: 8px;
-      page-break-after: avoid;
-    }}
-    h3 {{
-      font-size: 11pt;
-      color: #334155;
-      margin-top: 12px;
-      margin-bottom: 4px;
-      page-break-after: avoid;
-    }}
-    p {{
-      margin: 5px 0 8px 0;
-    }}
-    ul, ol {{
-      margin: 4px 0 10px 0;
-      padding-left: 20px;
-    }}
-    li {{
-      margin-bottom: 3px;
-    }}
-    code {{
-      font-family: Consolas, "Courier New", monospace;
-      font-size: 8.8pt;
-      background: #f1f5f9;
-      padding: 1px 4px;
-      border-radius: 3px;
-      color: #0f172a;
-    }}
-    pre {{
-      background: #0f172a;
-      color: #f8fafc;
-      padding: 10px 12px;
-      border-radius: 6px;
-      font-size: 8.5pt;
-      overflow-x: auto;
-      page-break-inside: avoid;
-    }}
-    pre code {{
-      background: transparent;
-      color: inherit;
-      padding: 0;
-    }}
-    table {{
-      width: 100%;
-      border-collapse: collapse;
-      margin: 8px 0 14px 0;
-      font-size: 9pt;
-      page-break-inside: avoid;
-    }}
-    th, td {{
-      border: 1px solid #cbd5e1;
-      padding: 6px 8px;
-      text-align: left;
-      vertical-align: top;
-    }}
-    th {{
-      background: #f1f5f9;
-      font-weight: 600;
-      color: #0f172a;
-    }}
-    tr:nth-child(even) td {{
-      background: #f8fafc;
-    }}
-    hr {{
-      border: none;
-      border-top: 1px solid #e2e8f0;
-      margin: 12px 0;
-    }}
-    blockquote {{
-      border-left: 3px solid #64748b;
-      margin: 8px 0;
-      padding: 4px 12px;
-      color: #334155;
-      background: #f8fafc;
-    }}
-    a {{
-      color: #2563eb;
-      text-decoration: none;
-    }}
+    @page {{ size: A4; margin: 16mm 15mm 18mm 15mm; }}
+    body {{ font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif; color: #0f172a; font-size: 10pt; line-height: 1.5; margin: 0; }}
+    h1 {{ font-size: 19pt; color: #0f172a; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-top: 0; margin-bottom: 10px; }}
+    h2 {{ font-size: 13pt; color: #1e293b; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; margin-top: 16px; margin-bottom: 8px; page-break-after: avoid; }}
+    h3 {{ font-size: 10.8pt; color: #334155; margin-top: 12px; margin-bottom: 4px; page-break-after: avoid; }}
+    p {{ margin: 5px 0 8px 0; }}
+    ul, ol {{ margin: 4px 0 10px 0; padding-left: 20px; }}
+    li {{ margin-bottom: 3px; }}
+    code {{ font-family: Consolas, "Courier New", monospace; font-size: 8.6pt; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; color: #0f172a; }}
+    pre {{ background: #0f172a; color: #f8fafc; padding: 10px 12px; border-radius: 6px; font-size: 8.3pt; overflow-x: auto; page-break-inside: avoid; }}
+    pre code {{ background: transparent; color: inherit; padding: 0; }}
+    table {{ width: 100%; border-collapse: collapse; margin: 8px 0 14px 0; font-size: 8.8pt; page-break-inside: avoid; }}
+    th, td {{ border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }}
+    th {{ background: #f1f5f9; font-weight: 600; color: #0f172a; }}
+    tr:nth-child(even) td {{ background: #f8fafc; }}
+    hr {{ border: none; border-top: 1px solid #e2e8f0; margin: 12px 0; }}
+    blockquote {{ border-left: 3px solid #64748b; margin: 8px 0; padding: 4px 12px; color: #334155; background: #f8fafc; }}
+    a {{ color: #2563eb; text-decoration: none; }}
   </style>
 </head>
 <body>
@@ -303,36 +211,35 @@ def find_browser() -> Path:
     raise FileNotFoundError("Could not find Microsoft Edge or Google Chrome to render PDF.")
 
 
-def main() -> int:
-    if not MD_PATH.exists():
-        print(f"Missing markdown source: {MD_PATH}", file=sys.stderr)
-        return 1
-
-    md_text = MD_PATH.read_text(encoding="utf-8")
-    html_content = build_document(markdown_to_html(md_text))
-    HTML_PATH.write_text(html_content, encoding="utf-8")
-
-    browser = find_browser()
-    file_uri = HTML_PATH.resolve().as_uri()
+def render_pdf(browser: Path, md_path: Path, pdf_path: Path, title: str) -> None:
+    html_path = md_path.parent / f".temp-{md_path.stem}.html"
+    md_text = md_path.read_text(encoding="utf-8")
+    html_path.write_text(build_document(title, markdown_to_html(md_text)), encoding="utf-8")
     cmd = [
         str(browser),
         "--headless=new",
         "--disable-gpu",
         "--no-sandbox",
         "--no-pdf-header-footer",
-        f"--print-to-pdf={PDF_PATH}",
-        file_uri,
+        f"--print-to-pdf={pdf_path}",
+        html_path.resolve().as_uri(),
     ]
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, check=False)
-        if result.returncode != 0 or not PDF_PATH.exists():
-            print("Browser PDF generation failed:", result.stderr, file=sys.stderr)
-            return 1
-        print(f"Generated {PDF_PATH} ({PDF_PATH.stat().st_size} bytes)")
-        return 0
+        if result.returncode != 0 or not pdf_path.exists():
+            raise RuntimeError(f"Browser PDF generation failed for {pdf_path}: {result.stderr}")
+        print(f"Generated {pdf_path} ({pdf_path.stat().st_size} bytes)")
     finally:
-        if HTML_PATH.exists():
-            os.remove(HTML_PATH)
+        if html_path.exists():
+            os.remove(html_path)
+
+
+def main() -> int:
+    browser = find_browser()
+    for md_path, pdf_path, title in SPECS:
+        if md_path.exists():
+            render_pdf(browser, md_path, pdf_path, title)
+    return 0
 
 
 if __name__ == "__main__":

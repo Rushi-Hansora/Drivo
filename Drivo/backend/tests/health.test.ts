@@ -9,6 +9,10 @@ import { AppError } from '../src/utils/appError';
 
 const mockCheckDb = vi.fn();
 
+vi.hoisted(() => {
+  process.env.CORS_ALLOWED_ORIGINS = 'http://localhost:3000,http://localhost:3001';
+});
+
 vi.mock('../src/config/prisma', () => ({
   prisma: {
     $queryRaw: vi.fn(),
@@ -92,6 +96,31 @@ describe('Week 1 Core Backend & Observability Infrastructure', () => {
     expect(metricsRes.text).toContain('drivo_db_up');
     expect(metricsRes.text).toContain('drivo_http_requests_total');
     expect(metricsRes.text).toContain('drivo_http_request_duration_seconds');
+  });
+
+  it('allows configured CORS origins (3000 & 3001) with X-Request-Id preflight and blocks unknown origins', async () => {
+    mockCheckDb.mockResolvedValue({ status: 'connected', latencyMs: 1 });
+    const app = createApp();
+
+    const preflight3001 = await request(app)
+      .options('/api/v1/health')
+      .set('Origin', 'http://localhost:3001')
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'x-request-id');
+
+    expect(preflight3001.status).toBe(204);
+    expect(preflight3001.headers['access-control-allow-origin']).toBe('http://localhost:3001');
+
+    const get3000 = await request(app).get('/api/v1/health').set('Origin', 'http://localhost:3000');
+
+    expect(get3000.status).toBe(200);
+    expect(get3000.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+
+    const blocked = await request(app)
+      .get('/api/v1/health')
+      .set('Origin', 'http://evil.example.com');
+
+    expect(blocked.headers['access-control-allow-origin']).toBeUndefined();
   });
 
   it('validateRequest returns 400 with field errors for invalid payload', async () => {

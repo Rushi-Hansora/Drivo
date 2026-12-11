@@ -5,6 +5,7 @@ import { logger } from './config/logger';
 import { dbConnectionUp } from './config/metrics';
 import { checkDatabaseConnection, prisma } from './config/prisma';
 import { shutdownTelemetry } from './config/telemetry';
+import { verifyMailTransport } from './modules/mail/mail.service';
 
 async function bootstrap() {
   const dbHealth = await checkDatabaseConnection();
@@ -15,6 +16,8 @@ async function bootstrap() {
   } else {
     logger.warn('PostgreSQL database is currently unreachable on startup');
   }
+
+  await verifyMailTransport();
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {

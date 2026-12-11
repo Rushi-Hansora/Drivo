@@ -2,6 +2,29 @@ import { trace } from '@opentelemetry/api';
 import pino from 'pino';
 import { env } from './env';
 
+export const LOG_REDACT_CONFIG = {
+  paths: [
+    'req.headers.authorization',
+    'req.headers.cookie',
+    'res.headers["set-cookie"]',
+    'password',
+    '*.password',
+    'currentPassword',
+    '*.currentPassword',
+    'newPassword',
+    '*.newPassword',
+    'passwordHash',
+    '*.passwordHash',
+    'token',
+    '*.token',
+    'accessToken',
+    '*.accessToken',
+    'refreshToken',
+    '*.refreshToken',
+  ],
+  censor: '[REDACTED]',
+};
+
 const targets: pino.TransportTargetOptions[] = [];
 
 if (env.NODE_ENV === 'development') {
@@ -46,10 +69,7 @@ export const logger = pino(
       service: env.OTEL_SERVICE_NAME,
       env: env.NODE_ENV,
     },
-    redact: {
-      paths: ['req.headers.authorization', 'req.headers.cookie', '*.password', '*.passwordHash'],
-      censor: '[REDACTED]',
-    },
+    redact: LOG_REDACT_CONFIG,
     mixin() {
       const span = trace.getActiveSpan();
       if (!span) return {};

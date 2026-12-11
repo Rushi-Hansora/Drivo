@@ -8,18 +8,57 @@ const booleanFromEnv = z
   .transform((val) => val === true || val === 'true' || val === '1')
   .default(false);
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().positive().default(5000),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  CORS_ORIGIN: z.string().min(1).default('http://localhost:3000'),
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  OTEL_ENABLED: booleanFromEnv,
-  OTEL_SERVICE_NAME: z.string().min(1).default('drivo-backend'),
-  OTEL_EXPORTER_OTLP_ENDPOINT: z.string().url().default('http://localhost:4318'),
-  LOKI_URL: z.string().optional().default(''),
-  METRICS_TOKEN: z.string().optional().default(''),
-});
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().positive().default(5000),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    TRUST_PROXY: z.coerce.number().int().min(0).default(1),
+    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+    TEST_DATABASE_URL: z.string().optional(),
+
+    JWT_ACCESS_SECRET: z.string().min(64, 'JWT_ACCESS_SECRET must be at least 64 characters'),
+    JWT_KEY_ID: z.string().min(1).default('v1'),
+    JWT_ISSUER: z.string().min(1).default('drivo-api'),
+    JWT_AUDIENCE: z.string().min(1).default('drivo-web'),
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(1800),
+    SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(604800),
+    REFRESH_GRACE_SECONDS: z.coerce.number().int().min(0).default(15),
+
+    REFRESH_COOKIE_NAME: z.string().min(1).default('drivo_rt'),
+    COOKIE_SECURE: booleanFromEnv,
+    CORS_ALLOWED_ORIGINS: z.string().optional(),
+    CORS_ORIGIN: z.string().optional(),
+    FRONTEND_URL: z.string().url().default('http://localhost:3000'),
+
+    ARGON2_MEMORY_KIB: z.coerce.number().int().positive().default(19456),
+    ARGON2_TIME_COST: z.coerce.number().int().positive().default(2),
+    ARGON2_PARALLELISM: z.coerce.number().int().positive().default(1),
+
+    SMTP_HOST: z.string().min(1).default('localhost'),
+    SMTP_PORT: z.coerce.number().int().positive().default(1025),
+    SMTP_SECURE: booleanFromEnv,
+    SMTP_USER: z.string().optional().default(''),
+    SMTP_PASS: z.string().optional().default(''),
+    MAIL_FROM: z.string().min(1).default('Drivo <no-reply@drivo.local>'),
+
+    OTEL_ENABLED: booleanFromEnv,
+    OTEL_SERVICE_NAME: z.string().min(1).default('drivo-backend'),
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.string().url().default('http://localhost:4318'),
+    LOKI_URL: z.string().optional().default(''),
+    METRICS_TOKEN: z.string().optional().default(''),
+  })
+  .superRefine((data, ctx) => {
+    if (data.NODE_ENV === 'production' && !data.COOKIE_SECURE) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['COOKIE_SECURE'],
+        message: 'COOKIE_SECURE must be true in production',
+      });
+    }
+  });
 
 const parsed = envSchema.safeParse(process.env);
 
@@ -28,4 +67,15 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+const rawOrigins =
+  parsed.data.CORS_ALLOWED_ORIGINS ??
+  parsed.data.CORS_ORIGIN ??
+  'http://localhost:3000,http://localhost:3001';
+
+export const env = {
+  ...parsed.data,
+  corsOrigins: rawOrigins
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+};

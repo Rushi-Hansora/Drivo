@@ -2,7 +2,7 @@
 
 **Project:** Drivo – Car Rental Management System  
 **Repository Root:** `Drivo/` (inside `sem-8-project`)  
-**Current Phase:** Week 1 Foundation, CI/CD Pipeline & Full Observability Stack  
+**Current Phase:** Feature 1 — JWT & Session Authentication Complete (Phases A, B, and C)  
 **Last Updated:** 2026-12-10  
 
 ---
@@ -34,6 +34,7 @@ This specification documents all functionality implemented in **Drivo** from pro
 - `docs/development-plan.md`: 12-week development roadmap, 4-phase DevOps roadmap, and risk mitigation matrix.
 - `docs/prompt.md`: Chronological audit log of all user commands and outcomes.
 - `docs/implementation-specification.md` & `docs/drivo-implementation-specification.pdf`: Living technical implementation specification and compiled PDF.
+- `docs/auth-architecture-spec.md` & `docs/drivo-auth-specification.pdf`: Dedicated technical specification and trade-offs PDF for Feature 1 (JWT & Session Authentication).
 
 ---
 
@@ -46,9 +47,8 @@ This specification documents all functionality implemented in **Drivo** from pro
 - **Healthcheck:** `pg_isready -U ${POSTGRES_USER:-drivo} -d ${POSTGRES_DB:-drivo_db}` every `5s`
 
 ### 3.2 Prisma Schema (`backend/prisma/schema.prisma`)
-- **Migration Applied:** `20261210094414_init`
-- **12 Enums:** `UserRole`, `KycStatus`, `Transmission`, `FuelType`, `VehicleStatus`, `DiscountType`, `BookingStatus`, `PaymentType`, `PaymentProvider`, `PaymentStatus`, `InspectionType`, `MaintenanceStatus`
-- **15 Models Implemented:**
+- **Migration Applied:** `20261210094414_init`, `20261211070210_auth_sessions`
+- **17 Enums & 19 Models Implemented:** (extended with `UserStatus`, `RefreshTokenStatus`, `VerificationPurpose`, `SessionRevokeReason`, `SecurityEventType` and models `Session`, `RefreshToken`, `VerificationToken`, `SecurityEvent`)
 
 | Model (Table) | Purpose & Key Fields |
 | :--- | :--- |
@@ -83,7 +83,7 @@ This specification documents all functionality implemented in **Drivo** from pro
 - **Startup Environment Validation (`src/config/env.ts`):** Validates `NODE_ENV`, `PORT`, `LOG_LEVEL`, `CORS_ORIGIN`, `DATABASE_URL`, `OTEL_ENABLED`, `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `LOKI_URL`, and `METRICS_TOKEN` via Zod; fails fast on invalid configuration.
 - **Request Pipeline (`src/app.ts`):**
   1. `helmet()` security headers
-  2. `cors()` configured with `CORS_ORIGIN`, `credentials: true`, and `exposedHeaders: ['X-Request-Id']`
+  2. `cors()` configured with comma-separated `CORS_ORIGIN` allowlist (`env.corsOrigins`), `credentials: true`, and `exposedHeaders: ['X-Request-Id']`
   3. `correlationIdMiddleware` (`src/middleware/correlationId.ts`): Reads incoming `X-Request-Id` or generates a UUIDv4, attaches `req.correlationId`, and sets response header `X-Request-Id`
   4. `metricsMiddleware` (`src/middleware/metricsMiddleware.ts`): Tracks request count, duration histogram, and in-flight gauge
   5. `express.json({ limit: '1mb' })`
@@ -104,6 +104,23 @@ This specification documents all functionality implemented in **Drivo** from pro
 | `GET /api/v1/health/live` | Fast liveness probe (no DB query) | `200` (`status: "alive"`) |
 | `GET /api/v1/health/ready` | Readiness probe verifying PostgreSQL connectivity | `200` (`status: "ready"`) or `503` (`status: "not_ready"`) |
 | `GET /metrics` | Prometheus metrics exposition (`Content-Type: text/plain`) | `200` metrics text, or `401` if `METRICS_TOKEN` is set & invalid |
+| `POST /api/v1/auth/login` | Argon2id password login (`CUSTOMER`/`STAFF`/`ADMIN`) | `200` `{ accessToken, tokenType, expiresIn, user }` + `drivo_rt` cookie, `401`/`403`/`429` |
+| `POST /api/v1/auth/dev-login` | Dev-only quick-login by role (`NODE_ENV=development` only) | `200` standard session + cookie in dev; `404` in test/production |
+| `POST /api/v1/auth/refresh` | Cookie + CSRF (`Origin` + `X-Requested-With: drivo`) token rotation | `200` rotated token + cookie, or `401 SESSION_REVOKED` / `403 CSRF_REJECTED` |
+| `POST /api/v1/auth/logout` | Cookie + CSRF session revocation | `204` (always clears cookie) |
+| `POST /api/v1/auth/logout-all` | Revoke all active sessions for current user (`requireAuth`) | `204` + clears cookie |
+| `GET /api/v1/auth/me` | Fetch current authenticated user (`requireAuth`) | `200` `{ user }` or `401` |
+| `POST /api/v1/auth/register` | Customer self-registration + email verification link | `202` uniform body (`400` if `role` supplied or weak password) |
+| `POST /api/v1/auth/verify-email` | Verify email using hashed 24h token | `200` or `400 INVALID_OR_EXPIRED_LINK` |
+| `POST /api/v1/auth/resend-verification` | Resend 24h email verification token (`requireAuth`) | `202` (or `200` if already verified) |
+| `POST /api/v1/auth/forgot-password` | Request 30m password reset email (non-blocking) | `202` uniform body |
+| `POST /api/v1/auth/reset-password` | Consume reset token, set password, revoke all sessions | `200` or `400 INVALID_OR_EXPIRED_LINK` |
+| `POST /api/v1/auth/accept-invite` | Activate invited `STAFF` user using 48h invite token | `200` or `400 INVALID_OR_EXPIRED_LINK` |
+| `GET /api/v1/auth/sessions` | List active sessions with `current` flag (`requireAuth`) | `200` `{ sessions }` |
+| `DELETE /api/v1/auth/sessions/:id` | Revoke own session (`requireAuth`) | `204` or `404` |
+| `POST /api/v1/auth/change-password` | Change password & revoke other sessions (`requireAuth`) | `200` or `401` |
+| `POST /api/v1/admin/staff/invite` | Invite `STAFF` member (`ADMIN` + `requireRecentAuth`) | `201` `{ user }` or `409 CONFLICT` |
+| `PATCH /api/v1/admin/users/:id/status` | Suspend/reactivate user (`ADMIN` + `requireRecentAuth`) | `200` `{ user }` or `403` on self |
 
 ---
 
@@ -111,12 +128,16 @@ This specification documents all functionality implemented in **Drivo** from pro
 
 ### 5.1 App Router & UI Architecture
 - **Framework:** Next.js 15 App Router (`output: 'standalone'`), React 19, TypeScript (`strict: true`), Tailwind CSS v4, `shadcn/ui` (`new-york` style), `lucide-react`.
+- **Same-Origin Proxy & Production CSP (`frontend/next.config.ts`):** `rewrites()` forwards `/api/:path*` to `BACKEND_INTERNAL_URL` so `SameSite=Strict` refresh cookies work natively; production `headers()` enforces a baseline Content Security Policy (`frame-ancestors 'none'`, `object-src 'none'`).
 - **Route Groups & Pages:**
-  - `src/app/layout.tsx`: Root HTML layout and metadata.
-  - `src/app/(public)/page.tsx`: Public landing page displaying Drivo platform overview, milestone cards, and live backend health status.
-- **UI Primitives (`src/components/ui/`):** `Button`, `Card` (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`), and `Badge` (`default`, `secondary`, `success`, `warning`, `outline`).
-- **Centralized API Client (`src/lib/api/client.ts`):** `apiFetch<T>()` automatically generates and attaches `X-Request-Id` on outgoing browser requests, parses standard `ApiEnvelope<T>` responses, and throws typed `ApiClientError`.
-- **Health Widget (`src/components/health-status-card.tsx`):** Client component calling `GET /api/v1/health` via `apiFetch`, displaying live Backend API status, PostgreSQL latency, refresh action, and active `Trace ID`.
+  - `src/app/layout.tsx`: Root layout wrapped in `AuthProvider` and global `Navbar`.
+  - `src/app/(public)/page.tsx`: Public landing page displaying Drivo overview and live health widget.
+  - `src/app/(auth)/`: `login`, `register`, `verify-email`, `forgot-password`, `reset-password`, `accept-invite` (hash token extraction + `history.replaceState`).
+  - `src/app/(customer)/`: `customer` dashboard + `account/security` (change password, active session list/revoke, sign out all devices).
+  - `src/app/(staff)/staff/page.tsx`: Staff operations placeholder dashboard.
+  - `src/app/(admin)/admin/page.tsx`: Admin console with Staff Invite & User Status management.
+- **Auth Store & API Client (`src/lib/auth/auth-store.tsx`, `src/lib/api/client.ts`):** In-memory access token only, single-flight `navigator.locks` refresh, silent restore on startup, `BroadcastChannel('drivo-auth')` cross-tab logout, `X-Requested-With: drivo`, `401 TOKEN_EXPIRED` single retry, `401 SESSION_REVOKED` & `403 REAUTH_REQUIRED` redirects.
+- **UI Primitives (`src/components/ui/`):** `Button`, `Card`, `Badge`, `Input`, `Label`, `Alert`, plus `RoleGuard` (`src/components/auth/role-guard.tsx`).
 - **Server-Side OpenTelemetry (`src/instrumentation.ts`):** Registers `@vercel/otel` (`drivo-frontend`) when `OTEL_ENABLED=true`.
 
 ---
@@ -163,7 +184,7 @@ Defined in `infrastructure/docker-compose.yml` and `infrastructure/observability
 
 ## 8. Verification Status (Current Build)
 
-- **Backend Automated Tests (`backend/tests/health.test.ts`):** `7/7` tests passing (`GET /api/v1/health` 200 & 503, `/live`, `/ready`, `X-Request-Id` propagation, `/metrics` Prometheus output, `validateRequest` 400/200, and `AppError` formatting; `checkDatabaseConnection` mocked in Vitest).
+- **Backend Automated Tests:** `29/29` tests passing (`backend/tests/health.test.ts` `8/8` + `backend/tests/auth.core.test.ts` `14/14` + `backend/tests/auth.flows.test.ts` `7/7` against real PostgreSQL `drivo_test_db`).
 - **Backend Quality Gates:** `format:check`, `typecheck`, `lint`, and `tsc` build all passing.
 - **Frontend Quality Gates:** `tsc --noEmit`, `eslint`, and `next build` all passing.
-- **Live Integration Verified:** Docker `drivo-postgres` healthy (`localhost:5433`), backend live (`localhost:5000`), frontend live (`localhost:3000`).
+- **Live Integration Verified:** Docker `drivo-postgres` healthy (`localhost:5433`), `drivo-mailpit` live (`localhost:8025`), backend live (`localhost:5000`), frontend live (`localhost:3000`).

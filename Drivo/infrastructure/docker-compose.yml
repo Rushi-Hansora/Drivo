@@ -18,6 +18,14 @@ services:
       retries: 10
       start_period: 10s
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: drivo-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
+
   # ---------------------------------------------------------------------------
   # Observability Stack (Logs: Loki, Metrics: Prometheus, Traces: Tempo + OTel)
   # Start with: docker compose --profile observability up -d
