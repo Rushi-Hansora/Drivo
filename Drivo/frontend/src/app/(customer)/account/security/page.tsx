@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DrivoLoader } from '@/components/ui/DrivoLoader';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiClientError, apiFetch } from '@/lib/api/client';
@@ -153,7 +154,9 @@ function SecurityContent() {
         <CardContent className="space-y-3">
           {sessionError && <Alert variant="error">{sessionError}</Alert>}
           {loadingSessions ? (
-            <p className="text-sm text-muted-foreground">Loading sessions...</p>
+            <div className="flex justify-center py-4">
+              <DrivoLoader size="sm" showLabel label="Loading active sessions..." delayMs={0} />
+            </div>
           ) : sessions.length === 0 ? (
             <p className="text-sm text-muted-foreground">No active sessions found.</p>
           ) : (

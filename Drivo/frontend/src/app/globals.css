@@ -7,6 +7,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -21,25 +23,66 @@
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --primary: #0f172a;
-  --primary-foreground: #f8fafc;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #f1f5f9;
-  --accent-foreground: #0f172a;
-  --border: #e2e8f0;
-  --ring: #0f172a;
+  --background: #F8FAFC;
+  --foreground: #101D35;
+  --card: #FFFFFF;
+  --card-foreground: #101D35;
+  --primary: #101D35;
+  --primary-foreground: #F8FAFC;
+  --brand: #00C2B8;
+  --brand-foreground: #101D35;
+  --secondary: #F8FAFC;
+  --secondary-foreground: #101D35;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --accent: #E6FAF9;
+  --accent-foreground: #101D35;
+  --border: #E2E8F0;
+  --ring: #00C2B8;
   --radius: 0.625rem;
+  --drivo-navy: #101D35;
+  --drivo-teal: #00C2B8;
+  --drivo-teal-dark: #007A74;
+  --drivo-error: #DC2626;
+  --drivo-success: #15803D;
+  --drivo-primary: #101D35;
+  --drivo-accent: #00C2B8;
+  --drivo-window: #101D35;
+  --drivo-loader-bg: rgb(248 250 252 / 0.88);
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-jakarta), 'Plus Jakarta Sans', var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Smooth GPU autofill styling for floating-label auth inputs */
+input.drivo-floating-input:-webkit-autofill,
+input.drivo-floating-input:-webkit-autofill:hover,
+input.drivo-floating-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: #101D35;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drivo-motion-safe {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
 }

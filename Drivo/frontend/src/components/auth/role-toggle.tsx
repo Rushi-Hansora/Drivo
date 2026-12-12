@@ -1,0 +1,118 @@
+'use client';
+
+import { Car, Building2 } from 'lucide-react';
+import { type KeyboardEvent, useRef } from 'react';
+import { cn } from '@/lib/utils';
+import type { AuthPanelMode } from '@/types/auth';
+
+interface RoleToggleProps {
+  value: AuthPanelMode;
+  onChange: (mode: AuthPanelMode) => void;
+  disabled?: boolean;
+  className?: string;
+}
+
+const OPTIONS: ReadonlyArray<{
+  id: AuthPanelMode;
+  label: string;
+  description: string;
+  Icon: typeof Car;
+}> = [
+  {
+    id: 'customer',
+    label: 'Customer',
+    description: 'Book & drive vehicles',
+    Icon: Car,
+  },
+  {
+    id: 'owner',
+    label: 'Owner',
+    description: 'Fleet partner & desk',
+    Icon: Building2,
+  },
+];
+
+export function RoleToggle({ value, onChange, disabled = false, className }: RoleToggleProps) {
+  const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectedIndex = value === 'owner' ? 1 : 0;
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (disabled) {
+      return;
+    }
+
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % OPTIONS.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + OPTIONS.length) % OPTIONS.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = OPTIONS.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      const target = OPTIONS[nextIndex];
+      if (target) {
+        onChange(target.id);
+        buttonRefs.current[nextIndex]?.focus();
+      }
+    }
+  };
+
+  return (
+    <div className={cn('w-full', className)}>
+      <div
+        role="radiogroup"
+        aria-label="Select account portal view"
+        className="relative grid grid-cols-2 rounded-xl border border-[#CBD5E1] bg-[#E2E8F0]/60 p-1"
+      >
+        {/* Sliding active indicator pill */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute bottom-1 top-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#00C2B8] shadow-xs transition-transform duration-300 ease-in-out motion-reduce:transition-none',
+            selectedIndex === 1 ? 'translate-x-full' : 'translate-x-0',
+          )}
+        />
+
+        {OPTIONS.map((option, index) => {
+          const isSelected = value === option.id;
+          const Icon = option.Icon;
+
+          return (
+            <button
+              key={option.id}
+              ref={(el) => {
+                buttonRefs.current[index] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              disabled={disabled}
+              onClick={() => onChange(option.id)}
+              onKeyDown={(e) => handleKeyDown(e, index)}
+              className={cn(
+                'relative z-10 flex min-h-[42px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007A74] focus-visible:ring-offset-1',
+                'disabled:cursor-not-allowed disabled:opacity-60',
+                isSelected ? 'text-[#101D35]' : 'text-[#64748B] hover:text-[#101D35]',
+              )}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <span className="sr-only" aria-live="polite">
+        {value === 'owner'
+          ? 'Owner view selected: Grow your rental business.'
+          : 'Customer view selected: Your Journey, Your Ride.'}
+      </span>
+    </div>
+  );
+}

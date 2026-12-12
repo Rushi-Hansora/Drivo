@@ -218,3 +218,105 @@ This file maintains an ordered, chronological record of all user prompts and com
   - Added `devLogin` to `frontend/src/lib/auth/auth-store.tsx` and a development-only **Development Quick Login** 3-button panel (`Customer`, `Staff`, `Admin`) in `frontend/src/app/(auth)/login/page.tsx`.
   - Added a test in `backend/tests/auth.core.test.ts` confirming `/api/v1/auth/dev-login` returns `404` outside development mode.
   - Updated `docs/auth-architecture-spec.md`, `docs/implementation-specification.md`, and regenerated both PDFs.
+
+### 21. Set Official Drivo Brand Logo Across Website
+- **Date:** 2026-12-11
+- **Status:** Completed
+- **Prompt:**
+  > Set uploaded Drivo brand image as the website brand logo.
+- **Actions / Output:**
+  - Saved logo asset to `frontend/public/drivo-logo.jpg` (`179,808` bytes).
+  - Configured favicon / Apple icon in `frontend/src/app/layout.tsx`.
+  - Updated `frontend/src/components/layout/navbar.tsx`, `frontend/src/app/(public)/page.tsx`, and `frontend/src/app/(auth)/login/page.tsx` to render `/drivo-logo.jpg` via `next/image`.
+  - Verified `npm run typecheck`, `npm run lint`, and live HTTP `200` delivery at `http://localhost:3001/drivo-logo.jpg`.
+
+### 22. Configure & Enforce Official 4-Color Brand Palette (`#101D35`, `#00C2B8`, `#F8FAFC`, `#64748B`)
+- **Date:** 2026-12-12
+- **Status:** Completed
+- **Prompt:**
+  > Use `#64748B`, `#F8FAFC`, `#00C2B8`, and `#101D35` whenever building frontend UI.
+- **Actions / Output:**
+  - Added a mandatory **Brand Color Palette** section to `.agents/rules/frontend-architecture.md` so all future frontend features use `#101D35` (Deep Navy), `#00C2B8` (Drivo Teal), `#F8FAFC` (Ice Slate), and `#64748B` (Cool Slate).
+  - Updated `frontend/src/app/globals.css` theme tokens (`--background`, `--foreground`, `--primary`, `--brand`, `--muted-foreground`, `--ring`), `frontend/src/components/ui/button.tsx` (`brand` variant), `frontend/src/components/layout/navbar.tsx`, and `frontend/src/app/(public)/page.tsx`.
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck` & `lint`.
+
+
+### 23. Configure Branded Global Loading Indicator (`DrivoLoader`)
+- **Date:** 2026-12-12
+- **Status:** Completed
+- **Prompt:**
+  > Move `DrivoLoader.tsx`, `DrivoLoader.module.css`, and `drivo-loader.svg` into their preferred frontend locations and set up the Drivo car loader globally whenever loading occurs.
+- **Actions / Output:**
+  - Moved `DrivoLoader.tsx` and `DrivoLoader.module.css` to `frontend/src/components/ui/` and `drivo-loader.svg` to `frontend/public/drivo-loader.svg`.
+  - Added Drivo 4-color CSS variables (`--drivo-primary: #101D35`, `--drivo-accent: #00C2B8`, `--drivo-window: #101D35`, `--drivo-loader-bg: rgb(248 250 252 / 0.88)`) in `frontend/src/app/globals.css`.
+  - Created `frontend/src/app/loading.tsx` for Next.js App Router route transitions and `frontend/src/components/ui/global-loading-overlay.tsx` mounted in `frontend/src/app/layout.tsx` tracking `isInitializing` + active `apiFetch` requests (`subscribeGlobalLoading`, with `skipGlobalLoader` opt-out for silent homepage health polling).
+  - Replaced loading spinners/text in `RoleGuard`, `/login` `<Suspense>`, `/verify-email`, and `/account/security` with `DrivoLoader`.
+  - Updated `.agents/rules/frontend-architecture.md`, `docs/implementation-specification.md`, and regenerated `docs/drivo-implementation-specification.pdf`.
+
+
+### 24. Auth Frontend Phase 1 — Design System, Watermark-Free Artwork & Network Speed Progress Bar
+- **Date:** 2026-12-12
+- **Status:** Completed (Phase 1 of 7 — awaiting approval for Phase 2)
+- **Prompt:**
+  > Implement Drivo Auth Frontend per `docs/drivo-auth-frontend.md` with mobile-friendly smooth UI, real-time internet-speed & loaded-bytes progress bar, and watermark-free illustrations.
+- **Actions / Output:**
+  - Installed `react-hook-form`, `zod`, and `@hookform/resolvers` in `frontend/`.
+  - Generated 3 brand-new watermark-free editorial illustrations via `image-generator` and cropped them to `864x1080` (4:5 portrait) at `frontend/public/auth/{customer,owner,security}.jpg`.
+  - Configured `Plus Jakarta Sans` + `Inter` via `next/font/google` in `frontend/src/app/layout.tsx` and expanded `frontend/src/app/globals.css` with Drivo design tokens, autofill label CSS, overflow protection, and `prefers-reduced-motion` support.
+  - Implemented `frontend/src/lib/network/network-progress.ts`, `frontend/src/components/ui/network-progress-bar.tsx`, and incremental stream progress tracking inside `frontend/src/lib/api/client.ts`.
+  - Built Phase 1 auth primitives: `src/types/auth.ts`, `src/lib/auth/auth-validation.ts`, `src/lib/auth/auth-api.ts` (real endpoints + typed mocks for missing Owner signup/status and public verification resend), `AuthInput`, `PasswordInput`, `PasswordStrength`, `PrimaryButton`, `FormError`, `AuthLoader`, `AuthToast`, `AuthHeader`, and `AuthFooter`.
+
+
+### 25. Auth Frontend Phase 2 — Sliding Split Layout & Accessible Role Toggle
+- **Date:** 2026-12-12
+- **Status:** Completed (Phase 2 of 7 — awaiting approval for Phase 3)
+- **Prompt:**
+  > start phase 2
+- **Actions / Output:**
+  - Created `frontend/src/components/auth/role-toggle.tsx`: Accessible segmented `Customer | Owner` radiogroup with keyboard arrow/Home/End navigation, screen-reader announcement, and sliding `#00C2B8` pill with `#101D35` text.
+  - Created `frontend/src/components/auth/auth-slider.tsx`: 50/50 split layout animating strictly via `transform: translateX()` (`600ms ease-in-out`, `prefers-reduced-motion` instant fallback), preloaded cross-fading `/auth/customer.jpg`, `/auth/owner.jpg`, and `/auth/security.jpg`, bottom navy contrast scrim leaving faces unobstructed, `?as=customer|owner` URL sync without remounting forms, and responsive `<1024px` stacked banner layout.
+  - Created `frontend/src/components/auth/auth-layout.tsx` and `frontend/src/app/(auth)/layout.tsx` (`<Suspense>` boundary preserving layout position across `/login` and `/signup`).
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck` & `lint`.
+
+
+### 26. Auth Frontend Phase 3 — Login UI & Validation (`/login`)
+- **Date:** 2026-12-12
+- **Status:** Completed (Phase 3 of 7 — awaiting approval for Phase 4)
+- **Prompt:**
+  > start phase 3
+- **Actions / Output:**
+  - Extended `ApiClientError` in `frontend/src/lib/api/client.ts` to capture `Retry-After` / `RateLimit-Reset` headers on HTTP `429` responses.
+  - Upgraded `frontend/src/app/(auth)/login/page.tsx` with `react-hook-form` + `zodResolver(loginFormSchema)` (`onTouched` blur + submit validation with auto-focus on first invalid field), floating-label `AuthInput` + `PasswordInput` (eye toggle + Caps Lock warning), teal `PrimaryButton` with inline `DrivoLoader`, authenticated user redirect (preserving `?reason=reauth`), URL `?as=` preservation on Signup link, `INVALID_CREDENTIALS` / `ACCOUNT_SUSPENDED` / `EMAIL_NOT_VERIFIED` / `429` wait countdown / network & server error handling, and dev-only 3-role Quick Login buttons.
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck` & `lint`.
+
+
+### 27. Auth Frontend Phase 4 — Customer & 2-Step Owner Signup UI (`/signup`)
+- **Date:** 2026-12-12
+- **Status:** Completed (Phase 4 of 7 — awaiting approval for Phase 5)
+- **Prompt:**
+  > start phase 4
+- **Actions / Output:**
+  - Created `frontend/src/app/(auth)/signup/page.tsx` with persistent form state across the `Customer | Owner` toggle, Customer registration (`POST /api/v1/auth/register`), 2-step Owner partner registration (`ownerStep1Form` -> `ownerStep2Form` with Back button preserving all entered data, calling isolated `registerOwnerMock`), live `PasswordStrength` 5-rule checklist, Terms/Privacy links, submit-enabled blur/submit validation focusing the first invalid field, and `"Check your email"` + Pending Admin Approval confirmation state.
+  - Updated `frontend/src/app/(auth)/register/page.tsx` to redirect cleanly to `/signup`, added `/terms` and `/privacy` placeholder pages under `src/app/(public)/`, and updated `Navbar` `"Create account"` link to `/signup`.
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck` & `lint`.
+
+
+### 28. Auth Frontend Phase 5 — Recovery, Verification & Status Pages
+- **Date:** 2026-12-12
+- **Status:** Completed (Phase 5 of 7 — awaiting approval for Phase 6)
+- **Prompt:**
+  > start phase 5
+- **Actions / Output:**
+  - Upgraded `/forgot-password` (uniform privacy-safe confirmation + 429 cooldown + Back to login), `/reset-password` (hash/query token extraction, `PasswordStrength`, missing/expired/used link handling with `"Request new link"` CTA, and redirect to `/login?reason=password_reset`), `/verify-email` (`verifying`, `success`, `expired`, `invalid` states with 60s resend cooldown), and `/accept-invite` inside the Phase 2 split security layout (`/auth/security.jpg`).
+  - Created status & placeholder pages: `/session-expired`, `/unauthorized`, `/owner`, `/owner/pending`, and `/owner/rejected`.
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck` & `lint`.
+
+
+### 29. Fix Silent Submit Short-Circuit Across RHF Auth Forms (`/signup`, `/login`, `/forgot-password`, `/reset-password`)
+- **Date:** 2026-12-12
+- **Status:** Completed
+- **Prompt:**
+  > Fix Customer account creation not submitting or showing any error on `/signup`.
+- **Actions / Output:**
+  - Removed the erroneous `if (formState.isSubmitting) return;` guard inside `react-hook-form` `handleSubmit` callbacks in `signup/page.tsx`, `login/page.tsx`, `forgot-password/page.tsx`, and `reset-password/page.tsx` (`react-hook-form` sets `isSubmitting = true` before calling `onSubmit`, which previously aborted submissions silently).
+  - Positioned `customerError` banner directly above the submit button in `signup/page.tsx` for immediate visibility on mobile and desktop viewports.

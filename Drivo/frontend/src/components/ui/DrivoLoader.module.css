@@ -1,0 +1,141 @@
+/*
+ * DrivoLoader styles (CSS Module).
+ *
+ * Theming: override any of these CSS variables on a parent element, e.g.
+ *   --drivo-primary   road, tires, label (default navy; light in .dark)
+ *   --drivo-accent    car body and wheel spokes (default teal)
+ *   --drivo-window    car windows
+ *   --drivo-tail      tail light
+ *   --drivo-duration  one full animation loop (default 1.6s)
+ *   --drivo-loader-bg backdrop colour for the fullScreen variant
+ * Dark mode follows the `.dark` class (shadcn/ui convention).
+ */
+
+.root {
+  --_primary: var(--drivo-primary, #0b1f3a);
+  --_accent: var(--drivo-accent, #00c2b8);
+  --_window: var(--drivo-window, #0b1f3a);
+  --_tail: var(--drivo-tail, #ff5a5f);
+  --_duration: var(--drivo-duration, 1.6s);
+
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--_primary);
+
+  /* Stay invisible for a short delay so quick loads never flash a loader. */
+  opacity: 0;
+  animation: appear 200ms ease-out var(--drivo-loader-delay, 200ms) forwards;
+}
+
+:global(.dark) .root {
+  --_primary: var(--drivo-primary, #e6f2ff);
+}
+
+.fullScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--drivo-loader-bg, rgb(255 255 255 / 0.9));
+}
+
+:global(.dark) .fullScreen {
+  background: var(--drivo-loader-bg, rgb(8 13 24 / 0.9));
+}
+
+.svg {
+  display: block;
+}
+
+.road {
+  stroke: var(--_primary);
+  opacity: 0.35;
+  stroke-dashoffset: 0;
+  animation: road var(--_duration) linear infinite;
+}
+
+.car {
+  animation: bounce var(--_duration) ease-in-out infinite;
+}
+
+.body { fill: var(--_accent); }
+.beam { fill: var(--_accent); opacity: 0.16; }
+
+.window {
+  fill: var(--_window);
+  stroke: var(--_window);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.trim {
+  stroke: var(--_window);
+  opacity: 0.45;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.tire { fill: var(--_primary); }
+.hub { fill: var(--_primary); }
+
+.spoke {
+  stroke: var(--_accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin calc(var(--_duration) / 2) linear infinite;
+}
+
+.lamp { fill: #ffffff; }
+.tail { fill: var(--_tail); }
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 0.8;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes appear { to { opacity: 1; } }
+@keyframes road { to { stroke-dashoffset: -100; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bounce {
+  0%, 50%, 100% { transform: translateY(0); }
+  25%, 75% { transform: translateY(-1.2px); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* Reduced motion: no movement, just a gentle fade in and out. */
+@media (prefers-reduced-motion: reduce) {
+  .road,
+  .car,
+  .spin {
+    animation: none;
+  }
+  .svg {
+    animation: pulse 2s ease-in-out infinite;
+  }
+}

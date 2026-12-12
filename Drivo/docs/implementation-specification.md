@@ -127,17 +127,20 @@ This specification documents all functionality implemented in **Drivo** from pro
 ## 5. Frontend Web Foundation (`frontend/`)
 
 ### 5.1 App Router & UI Architecture
-- **Framework:** Next.js 15 App Router (`output: 'standalone'`), React 19, TypeScript (`strict: true`), Tailwind CSS v4, `shadcn/ui` (`new-york` style), `lucide-react`.
+- **Framework:** Next.js 15 App Router (`output: 'standalone'`), React 19, TypeScript (`strict: true`), Tailwind CSS v4, `shadcn/ui` (`new-york` style), `lucide-react`, `react-hook-form`, `zod`, `@hookform/resolvers`.
+- **Brand Color Palette & Typography (`src/app/globals.css`, `src/app/layout.tsx`, `.agents/rules/frontend-architecture.md`):** `#101D35` (Deep Navy), `#00C2B8` (Drivo Teal), `#007A74` (Dark Teal links/focus), `#F8FAFC` (Ice Slate background), `#64748B` (Cool Slate muted text), `#DC2626` (Error), `#15803D` (Success), paired with `Plus Jakarta Sans` headings and `Inter` body text via `next/font/google`.
 - **Same-Origin Proxy & Production CSP (`frontend/next.config.ts`):** `rewrites()` forwards `/api/:path*` to `BACKEND_INTERNAL_URL` so `SameSite=Strict` refresh cookies work natively; production `headers()` enforces a baseline Content Security Policy (`frame-ancestors 'none'`, `object-src 'none'`).
 - **Route Groups & Pages:**
-  - `src/app/layout.tsx`: Root layout wrapped in `AuthProvider` and global `Navbar`.
-  - `src/app/(public)/page.tsx`: Public landing page displaying Drivo overview and live health widget.
-  - `src/app/(auth)/`: `login`, `register`, `verify-email`, `forgot-password`, `reset-password`, `accept-invite` (hash token extraction + `history.replaceState`).
+  - `src/app/layout.tsx`: Root layout wrapped in `AuthProvider`, `NetworkProgressBar`, global `GlobalLoadingOverlay`, global `Navbar`, Google Fonts (`Inter` + `Plus Jakarta Sans`), and Drivo logo favicon (`public/drivo-logo.jpg`).
+  - `src/app/loading.tsx`: Global Next.js App Router route-transition fallback rendering full-screen `<DrivoLoader />`.
+  - `src/app/(public)/page.tsx`: Public landing page displaying Drivo overview, brand logo, and live health widget, plus `/terms` and `/privacy` policy pages.
+  - `src/app/(auth)/`: Shared split layout (`(auth)/layout.tsx` -> `AuthLayout` -> `AuthSlider` + `RoleToggle` with 600ms `translateX()` Customer/Owner slide on desktop, stacked banner below `1024px`, URL `?as=customer|owner` sync, and preloaded `customer.jpg`/`owner.jpg`/`security.jpg`), floating-label React Hook Form + Zod `login` and `signup` (Customer registration + 2-step Owner application with preserved step state, live `PasswordStrength`, and `Check your email` handoff; `/register` redirects cleanly to `/signup`), security-view `forgot-password`, `reset-password` (hash extraction, live checklist, invalid/expired CTA, auto-redirect), `verify-email` (`verifying`, `success`, `expired`, `invalid` + 60s resend cooldown), `accept-invite`, `session-expired`, and `unauthorized`.
+  - `src/app/(owner)/`: Fleet Owner placeholder portal (`/owner`) and application status pages (`/owner/pending`, `/owner/rejected`).
   - `src/app/(customer)/`: `customer` dashboard + `account/security` (change password, active session list/revoke, sign out all devices).
   - `src/app/(staff)/staff/page.tsx`: Staff operations placeholder dashboard.
   - `src/app/(admin)/admin/page.tsx`: Admin console with Staff Invite & User Status management.
-- **Auth Store & API Client (`src/lib/auth/auth-store.tsx`, `src/lib/api/client.ts`):** In-memory access token only, single-flight `navigator.locks` refresh, silent restore on startup, `BroadcastChannel('drivo-auth')` cross-tab logout, `X-Requested-With: drivo`, `401 TOKEN_EXPIRED` single retry, `401 SESSION_REVOKED` & `403 REAUTH_REQUIRED` redirects.
-- **UI Primitives (`src/components/ui/`):** `Button`, `Card`, `Badge`, `Input`, `Label`, `Alert`, plus `RoleGuard` (`src/components/auth/role-guard.tsx`).
+- **Auth Store & API Client (`src/lib/auth/auth-store.tsx`, `src/lib/api/client.ts`):** In-memory access token only, single-flight `navigator.locks` refresh, silent restore on startup, `BroadcastChannel('drivo-auth')` cross-tab logout, `X-Requested-With: drivo`, `401 TOKEN_EXPIRED` single retry, `401 SESSION_REVOKED` & `403 REAUTH_REQUIRED` redirects, and active-request pub/sub (`subscribeGlobalLoading`, `skipGlobalLoader`) driving `<GlobalLoadingOverlay />`.
+- **UI Primitives & Auth Components (`src/components/ui/`, `src/components/auth/`):** `Button`, `Card`, `Badge`, `Input`, `Label`, `Alert`, `DrivoLoader`, `GlobalLoadingOverlay`, `NetworkProgressBar` (`src/lib/network/network-progress.ts` binding progress bar speed/percentage to `navigator.connection`, `PerformanceResourceTiming`, and `apiFetch` streamed bytes), `AuthSlider`, `AuthLayout`, `RoleToggle`, `AuthInput` (Google-style floating label + autofill support), `PasswordInput` (eye toggle + Caps Lock detection), `PasswordStrength` (5-rule checklist + meter), `PrimaryButton`, `FormError`, `AuthLoader`, `AuthToast`, `AuthHeader`, `AuthFooter`, watermark-free 4:5 auth artwork (`public/auth/{customer,owner,security}.jpg`), `auth-api.ts` (real endpoints + typed mocks), `auth-validation.ts`, and `RoleGuard`.
 - **Server-Side OpenTelemetry (`src/instrumentation.ts`):** Registers `@vercel/otel` (`drivo-frontend`) when `OTEL_ENABLED=true`.
 
 ---

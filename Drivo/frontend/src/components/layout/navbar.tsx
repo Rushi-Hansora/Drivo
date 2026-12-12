@@ -1,6 +1,7 @@
 'use client';
 
-import { Car, LogOut, Shield, UserCheck } from 'lucide-react';
+import { LogOut, Shield, UserCheck } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,11 +12,21 @@ export function Navbar() {
   const { user, isInitializing, logout } = useAuth();
 
   return (
-    <header className="border-b border-border bg-background/95 backdrop-blur">
+    <header className="border-b border-border bg-card/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-          <Car className="h-5 w-5 text-primary" />
-          <span>Drivo</span>
+        <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
+          <Image
+            src="/drivo-logo.jpg"
+            alt="Drivo — Your Journey, Your Ride."
+            width={36}
+            height={36}
+            priority
+            className="h-9 w-9 rounded-md border border-border object-cover"
+          />
+          <div className="flex flex-col leading-none">
+            <span className="text-base font-bold text-[#101D35]">Drivo</span>
+            <span className="text-[10px] font-medium text-[#00C2B8]">Your Journey, Your Ride.</span>
+          </div>
         </Link>
 
         <nav className="flex items-center gap-2 text-sm">
@@ -50,7 +61,7 @@ export function Navbar() {
                   Sign in
                 </Button>
               </Link>
-              <Link href="/register">
+              <Link href="/signup">
                 <Button size="sm">Create account</Button>
               </Link>
             </>

@@ -1,11 +1,12 @@
 'use client';
 
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DrivoLoader } from '@/components/ui/DrivoLoader';
 import { useAuth } from '@/lib/auth/auth-store';
 import { getDefaultDashboardForRole } from '@/lib/auth/redirect';
 import type { UserRole } from '@/lib/auth/types';
@@ -29,10 +30,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   if (isInitializing || !user) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Restoring session...
-        </div>
+        <DrivoLoader size="md" showLabel label="Restoring session..." />
       </div>
     );
   }

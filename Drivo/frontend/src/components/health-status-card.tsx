@@ -28,7 +28,7 @@ export function HealthStatusCard() {
     setLoading(true);
     setError(null);
     try {
-      const result = await apiFetch<HealthData>('/health');
+      const result = await apiFetch<HealthData>('/health', { skipGlobalLoader: true });
       setHealth(result.data);
       setRequestId(result.requestId);
     } catch {
