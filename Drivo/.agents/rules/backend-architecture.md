@@ -7,7 +7,7 @@ description: Backend architecture, Prisma database, RBAC, booking concurrency, a
 
 ## Modular Monolith Structure
 
-Organize `backend/src/` by domain modules under `modules/` (`auth`, `users`, `branches`, `vehicles`, `pricing`, `bookings`, `payments`, `inspections`, `maintenance`, `reviews`, `analytics`).
+Organize `backend/src/` by domain modules under `modules/` (`auth`, `owner`, `admin`, `mail`, `media`, `branches`, `vehicles`, `pricing`, `bookings`, `payments`, `inspections`, `maintenance`, `reviews`, `analytics`).
 - Follow strict layering per module: `routes` → `controller` (HTTP parsing/response) → `service` (business logic & DB transactions) → `Prisma` (data access), with `schema` (Zod) for request validation.
 - Keep controllers thin; never place business logic or direct Prisma queries inside route handlers or controllers.
 - Route all API endpoints under `/api/v1/...` and expose `GET /api/v1/health`.
@@ -15,8 +15,8 @@ Organize `backend/src/` by domain modules under `modules/` (`auth`, `users`, `br
 ## Security & RBAC
 
 - Enforce authentication via short-lived JWT access tokens + rotated HTTP-only refresh tokens.
-- Enforce role-based access control (`CUSTOMER`, `STAFF`, `ADMIN`) via explicit middleware on every protected route.
-- Scope `STAFF` operational queries (daily pickups/returns, KYC queue, inspections) to their assigned `branch_id` unless overridden by `ADMIN`.
+- Enforce role-based access control (`CUSTOMER`, `OWNER`, `ADMIN`, with legacy `STAFF` retained in DB enum for compatibility) via explicit middleware (`requireAuth`, `requireRole`, `requireApprovedOwner`) on every protected route.
+- Scope `OWNER` fleet, branch, and booking operations to their approved `OwnerBusiness` (gated by `requireApprovedOwner`, returning `403 OWNER_NOT_APPROVED` until `APPROVED` by `ADMIN`).
 - Validate all incoming params, queries, and bodies with Zod before reaching controllers/services.
 - Record critical mutations (KYC approval/rejection, refunds, role changes, vehicle status overrides) in `audit_logs`.
 

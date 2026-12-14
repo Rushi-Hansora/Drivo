@@ -13,6 +13,7 @@ import {
   meHandler,
   refreshHandler,
   registerHandler,
+  registerOwnerHandler,
   resendVerificationHandler,
   resetPasswordHandler,
   revokeSessionHandler,
@@ -25,6 +26,7 @@ import {
   devLoginSchema,
   forgotPasswordSchema,
   loginSchema,
+  registerOwnerSchema,
   registerSchema,
   resetPasswordSchema,
   sessionIdParamsSchema,
@@ -51,6 +53,12 @@ authRouter.post(
   registerLimiter,
   validateRequest({ body: registerSchema }),
   registerHandler,
+);
+authRouter.post(
+  '/register-owner',
+  registerLimiter,
+  validateRequest({ body: registerOwnerSchema }),
+  registerOwnerHandler,
 );
 authRouter.post(
   '/login',

@@ -12,6 +12,26 @@ export const registerSchema = z
   })
   .strict();
 
+export const registerOwnerSchema = z
+  .object({
+    fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100),
+    businessEmail: z.string().trim().email('Valid business email is required').max(255),
+    phone: z
+      .string()
+      .trim()
+      .min(7, 'Phone number is required')
+      .max(20, 'Phone number is too long')
+      .regex(/^[+\d\s()-]{7,20}$/, 'Enter a valid phone number'),
+    password: z.string().min(12, 'Password must be at least 12 characters').max(128),
+    businessName: z.string().trim().min(2, 'Business name must be at least 2 characters').max(120),
+    businessAddress: z
+      .string()
+      .trim()
+      .min(5, 'Business address must be at least 5 characters')
+      .max(250),
+  })
+  .strict();
+
 export const loginSchema = z
   .object({
     email: z.string().trim().email('Valid email is required').max(255),
@@ -66,11 +86,12 @@ export const sessionIdParamsSchema = z
 
 export const devLoginSchema = z
   .object({
-    role: z.enum(['CUSTOMER', 'STAFF', 'ADMIN']),
+    role: z.enum(['CUSTOMER', 'OWNER', 'STAFF', 'ADMIN']),
   })
   .strict();
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type RegisterOwnerInput = z.infer<typeof registerOwnerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;

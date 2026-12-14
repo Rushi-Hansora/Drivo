@@ -7,6 +7,7 @@ import type {
   ForgotPasswordInput,
   LoginInput,
   RegisterInput,
+  RegisterOwnerInput,
   ResetPasswordInput,
   VerifyEmailInput,
 } from './auth.schemas';
@@ -17,6 +18,7 @@ import {
   getCurrentUser,
   loginWithPassword,
   registerCustomer,
+  registerOwner,
   requestPasswordReset,
   resendVerificationEmail,
   resetPassword,
@@ -55,6 +57,23 @@ export async function registerHandler(
 ): Promise<void> {
   try {
     await registerCustomer(req.body as RegisterInput, extractRequestMeta(req));
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(202).json({
+      message:
+        'If your registration can be processed, please check your email for a verification link.',
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function registerOwnerHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    await registerOwner(req.body as RegisterOwnerInput, extractRequestMeta(req));
     res.setHeader('Cache-Control', 'no-store');
     res.status(202).json({
       message:

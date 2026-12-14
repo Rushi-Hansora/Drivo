@@ -2,12 +2,12 @@
 
 ## 1. Project Concept & Vision
 
-**Drivo** is a full-stack Car Rental Management System designed to streamline end-to-end vehicle rental operations for a multi-branch rental business. It connects **Customers** looking for a transparent, self-service booking experience with **Branch Staff** managing daily vehicle handovers, inspections, and fleet readiness, and **Administrators** overseeing fleet utilization, pricing, staff permissions, payments, and business analytics.
+**Drivo** is a full-stack Car Rental Management System designed to streamline end-to-end vehicle rental operations across multi-partner rental fleets. It connects **Customers** looking for a transparent, self-service booking experience with **Fleet Owners** onboarding their rental business, managing vehicles, branches, pickups/returns, and customer handovers once approved, and **Platform Administrators** who verify and approve Owner applications, oversee platform notifications, utilization, pricing, payments, and governance analytics.
 
 ### Core Objectives
 - Eliminate manual booking conflicts and double-bookings using transactional availability checks.
-- Digitize the complete rental lifecycle: discovery, KYC verification, booking, online payment, pickup/return inspection, maintenance, and invoicing.
-- Enforce strict Role-Based Access Control (RBAC) across Customer, Staff, and Admin workflows.
+- Digitize the complete rental lifecycle: owner business onboarding & approval, customer discovery, KYC verification, booking, online payment, pickup/return inspection, maintenance, and invoicing.
+- Enforce strict Role-Based Access Control (RBAC) across Customer, Owner, and Admin workflows (plus legacy `STAFF` compatibility in backend APIs).
 - Provide a scalable, maintainable architecture built on free and student-friendly cloud tooling.
 
 ---
@@ -58,23 +58,24 @@
 
 ## 3. User Roles & Permissions (RBAC)
 
-| Capability | Customer | Staff | Admin |
+| Capability | Customer | Owner (Approved) | Admin |
 | :--- | :---: | :---: | :---: |
 | Browse & search available fleet | Yes | Yes | Yes |
 | Register, manage own profile & upload KYC/license | Yes | Yes | Yes |
+| Register fleet business & submit verification details | — | Yes (even while `PENDING` / `CHANGES_REQUESTED`) | — |
 | Create, extend, or cancel own bookings | Yes | — | — |
 | Pay online, view/download own invoices | Yes | — | — |
 | Submit vehicle review after completed rental | Yes | — | — |
-| View branch daily pickups & returns schedule | — | Yes (assigned branch) | Yes (all branches) |
+| Manage own fleet vehicles, categories, & branches | — | Yes (when `APPROVED`) | Yes (platform oversight) |
+| View daily pickups & returns schedule | — | Yes (own fleet) | Yes (all branches) |
 | Verify/approve/reject customer KYC documents | — | Yes | Yes |
 | Perform pickup & return vehicle inspections | — | Yes | Yes |
-| Create walk-in/assisted bookings | — | Yes | Yes |
 | Update vehicle status (`AVAILABLE`, `MAINTENANCE`) & log maintenance | — | Yes | Yes |
-| Manage branches, vehicle categories, & fleet CRUD | — | — | Yes |
-| Configure pricing rules, add-ons, & promo codes | — | — | Yes |
-| Manage staff accounts, roles, & branch assignments | — | — | Yes |
-| Process manual refunds & view audit logs | — | — | Yes |
-| View revenue, utilization, & fleet analytics | — | — | Yes |
+| Review, approve, request changes on, or reject Owner applications | — | — | Yes |
+| View in-app Owner approval notifications & audit trail | — | — | Yes |
+| Configure platform pricing rules, add-ons, & promo codes | — | — | Yes |
+| Process manual refunds, user status controls & view audit logs | — | — | Yes |
+| View revenue, utilization, & fleet analytics | — | Yes (own business) | Yes (platform-wide) |
 
 ---
 
@@ -83,8 +84,9 @@
 ### 4.1 Authentication & User Management
 - Email/password authentication with secure password hashing (`bcrypt` or `argon2`).
 - JWT access tokens (short-lived) + HTTP-only refresh tokens (rotated on use).
-- Role-based authorization middleware (`CUSTOMER`, `STAFF`, `ADMIN`).
-- Customer KYC module for driver's license upload, expiry tracking, and staff verification status (`PENDING`, `APPROVED`, `REJECTED`).
+- Role-based authorization middleware (`CUSTOMER`, `OWNER`, `ADMIN`, with `requireApprovedOwner` enforcing `OwnerApprovalStatus.APPROVED` on fleet management endpoints; legacy `STAFF` retained only at schema/legacy-route level).
+- Owner business verification workflow (`PENDING` -> `CHANGES_REQUESTED` -> resubmitted `PENDING` -> `APPROVED` or `REJECTED`) with admin email & in-app notifications.
+- Customer KYC module for driver's license upload, expiry tracking, and verification status (`PENDING`, `APPROVED`, `REJECTED`).
 
 ### 4.2 Branch & Fleet Catalog Management
 - Multi-branch support (branch address, city, operating hours, contact info).
@@ -167,8 +169,8 @@ Organized using Next.js App Router route groups for clean separation of concerns
 - `src/app/(public)/`: Home, Fleet Search & Filters, Vehicle Detail & Quote Estimator.
 - `src/app/(auth)/`: Login, Register, Forgot/Reset Password.
 - `src/app/(customer)/`: Customer Dashboard, My Bookings, KYC Document Upload, Invoices, Reviews.
-- `src/app/(staff)/`: Staff Operations Desk, Today's Pickups/Returns, Inspection Forms, KYC Verification Queue, Fleet Status.
-- `src/app/(admin)/`: Admin Analytics, Fleet & Category Management, Branch Management, Promo Codes & Add-ons, User/Staff Management, Payments & Audit Logs.
+- `src/app/(owner)/`: Owner Pending/Changes-Requested/Rejected approval gate (`/owner/pending`, `/owner/rejected`) and Approved Owner Workspace (`/owner`).
+- `src/app/(admin)/`: Admin Platform Overview (`/admin`), Owner Application Review Queue & Detail (`/admin/owners`, `/admin/owners/[id]`), Notifications Center (`/admin/notifications`), and Security settings.
 - `src/components/`: Reusable UI primitives (`ui/`), layout shells (`Navbar`, `Sidebar`), and domain widgets (`VehicleCard`, `BookingTimeline`, `InspectionChecklist`).
 - `src/lib/`: Typed API client with automatic access-token refresh, Zod schemas, currency/date helpers.
 - `src/hooks/`: Custom TanStack Query hooks per domain (`useVehicles`, `useBookings`, `useAuth`).
@@ -181,7 +183,10 @@ backend/src/
 ├── middleware/      # authGuard, requireRole, validateRequest, errorHandler, rateLimiter
 ├── modules/
 │   ├── auth/        # routes, controller, service, schema
-│   ├── users/       # profile, KYC upload & verification
+│   ├── owner/       # owner business profile, approval status, resubmission
+│   ├── admin/       # owner application review, notifications, user status, staff compatibility
+│   ├── mail/        # HTML + plain-text transactional & approval emails
+│   ├── media/       # Cloudinary signed upload params & media management
 │   ├── branches/    # branch CRUD
 │   ├── vehicles/    # categories, vehicles, images, availability check
 │   ├── pricing/     # add-ons, promo codes, quote calculator

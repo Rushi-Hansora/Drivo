@@ -1,6 +1,8 @@
 'use client';
 
+import { motion } from 'framer-motion';
 import { CheckCircle2, Circle } from 'lucide-react';
+import { DRIVO_EASE } from '@/components/motion/motion-primitives';
 import { evaluatePassword } from '@/lib/auth/auth-validation';
 import { cn } from '@/lib/utils';
 
@@ -40,7 +42,7 @@ export function PasswordStrength({ password, email, className }: PasswordStrengt
     <div className={cn('rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5', className)}>
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium text-[#101D35]">Password strength</span>
-        <span className={cn('font-semibold', labelColor)}>
+        <span className={cn('font-semibold transition-colors duration-200', labelColor)}>
           {password.length === 0 ? 'Enter password' : evaluation.strengthLabel}
         </span>
       </div>
@@ -53,19 +55,20 @@ export function PasswordStrength({ password, email, className }: PasswordStrengt
         aria-valuemax={100}
         aria-valuenow={percent}
       >
-        <div
-          className={cn(
-            'h-full rounded-full transition-all duration-300 ease-out drivo-motion-safe',
-            barColor,
-          )}
-          style={{ width: `${percent}%` }}
+        <motion.div
+          initial={false}
+          animate={{ width: `${percent}%` }}
+          transition={{ duration: 0.28, ease: DRIVO_EASE }}
+          className={cn('h-full rounded-full transition-colors duration-200', barColor)}
         />
       </div>
 
       <ul className="mt-3 grid gap-1.5 sm:grid-cols-2" aria-label="Password requirements">
         {evaluation.checks.map((rule) => (
-          <li
+          <motion.li
             key={rule.id}
+            animate={{ scale: rule.passed ? [1, 1.03, 1] : 1 }}
+            transition={{ duration: 0.2 }}
             className={cn(
               'flex items-center gap-1.5 text-xs transition-colors duration-150',
               rule.passed ? 'font-medium text-[#15803D]' : 'text-[#64748B]',
@@ -77,7 +80,7 @@ export function PasswordStrength({ password, email, className }: PasswordStrengt
               <Circle className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" aria-hidden="true" />
             )}
             <span>{rule.label}</span>
-          </li>
+          </motion.li>
         ))}
       </ul>
     </div>

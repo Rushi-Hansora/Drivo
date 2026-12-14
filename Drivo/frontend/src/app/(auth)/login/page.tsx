@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ClipboardCheck, ShieldCheck, User } from 'lucide-react';
+import { Building2, ShieldCheck, User } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -16,10 +16,9 @@ import { PasswordInput } from '@/components/auth/password-input';
 import { PrimaryButton } from '@/components/auth/primary-button';
 import { Button } from '@/components/ui/button';
 import { ApiClientError } from '@/lib/api/client';
-import { resendVerificationByEmailMock } from '@/lib/auth/auth-api';
 import { useAuth } from '@/lib/auth/auth-store';
 import { type LoginFormValues, loginFormSchema } from '@/lib/auth/auth-validation';
-import { getDefaultDashboardForRole, sanitizeNextPath } from '@/lib/auth/redirect';
+import { resolvePostLoginRedirect } from '@/lib/auth/redirect';
 import type { UserRole } from '@/lib/auth/types';
 
 const isDevelopment = process.env.NODE_ENV === 'development';
@@ -39,15 +38,12 @@ function LoginForm() {
   const nextParam = searchParams.get('next');
 
   const [serverError, setServerError] = useState<ErrorBannerState | null>(null);
-  const [resendMessage, setResendMessage] = useState<string | null>(null);
-  const [resendingEmail, setResendingEmail] = useState(false);
   const [retryCountdown, setRetryCountdown] = useState<number>(0);
   const [devRoleLoading, setDevRoleLoading] = useState<UserRole | null>(null);
 
   const {
     register,
     handleSubmit,
-    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -61,9 +57,7 @@ function LoginForm() {
 
   useEffect(() => {
     if (!isInitializing && user && reason !== 'reauth') {
-      const fallback = getDefaultDashboardForRole(user.role);
-      const target = sanitizeNextPath(nextParam, fallback);
-      router.replace(target);
+      router.replace(resolvePostLoginRedirect(nextParam, user.role));
     }
   }, [isInitializing, nextParam, reason, router, user]);
 
@@ -82,13 +76,10 @@ function LoginForm() {
       return;
     }
     setServerError(null);
-    setResendMessage(null);
 
     try {
       const loggedInUser = await login(values.email, values.password);
-      const fallback = getDefaultDashboardForRole(loggedInUser.role);
-      const target = sanitizeNextPath(nextParam, fallback);
-      router.replace(target);
+      router.replace(resolvePostLoginRedirect(nextParam, loggedInUser.role));
     } catch (err) {
       if (err instanceof ApiClientError) {
         if (err.status === 429 || err.code === 'RATE_LIMITED') {
@@ -133,34 +124,16 @@ function LoginForm() {
     }
   }
 
-  async function handleResendVerification() {
-    const email = getValues('email').trim();
-    if (!email || resendingEmail) {
-      return;
-    }
-    setResendingEmail(true);
-    setResendMessage(null);
-    try {
-      const result = await resendVerificationByEmailMock(email);
-      setResendMessage(result.message);
-    } finally {
-      setResendingEmail(false);
-    }
-  }
-
   async function handleDevLogin(role: UserRole) {
     if (isSubmitting || devRoleLoading !== null) {
       return;
     }
     setDevRoleLoading(role);
     setServerError(null);
-    setResendMessage(null);
 
     try {
       const loggedInUser = await devLogin(role);
-      const fallback = getDefaultDashboardForRole(loggedInUser.role);
-      const target = sanitizeNextPath(nextParam, fallback);
-      router.replace(target);
+      router.replace(resolvePostLoginRedirect(nextParam, loggedInUser.role));
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError({ code: err.code, message: err.message });
@@ -177,7 +150,7 @@ function LoginForm() {
 
   if (isInitializing || (user && reason !== 'reauth')) {
     return (
-      <div className="flex min-h-[340px] items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white p-8 shadow-sm">
+      <div className="flex min-h-[260px] items-center justify-center py-6">
         <AuthLoader size="md" label="Checking your session..." />
       </div>
     );
@@ -190,10 +163,10 @@ function LoginForm() {
       : 'Sign in with your Drivo credentials to continue.';
 
   return (
-    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-7">
+    <div className="w-full">
       <AuthHeader title={headerTitle} subtitle={headerSubtitle} />
 
-      <div className="mt-5 space-y-3">
+      <div className="mt-3 space-y-2.5">
         {reason === 'session_ended' && (
           <AuthToast variant="warning">Your session has ended. Please sign in again.</AuthToast>
         )}
@@ -218,32 +191,16 @@ function LoginForm() {
 
         {serverError && (
           <AuthToast variant="error" onDismiss={() => setServerError(null)}>
-            <div className="space-y-2">
-              <p>
-                {serverError.code === 'RATE_LIMITED' && retryCountdown > 0
-                  ? `Too many sign-in attempts. Please wait ${retryCountdown}s before trying again.`
-                  : serverError.message}
-              </p>
-              {serverError.code === 'EMAIL_NOT_VERIFIED' && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => void handleResendVerification()}
-                  disabled={resendingEmail}
-                  className="h-8 border-[#DC2626]/30 bg-white text-xs text-[#101D35]"
-                >
-                  {resendingEmail ? 'Sending...' : 'Resend verification email'}
-                </Button>
-              )}
-            </div>
+            <p>
+              {serverError.code === 'RATE_LIMITED' && retryCountdown > 0
+                ? `Too many sign-in attempts. Please wait ${retryCountdown}s before trying again.`
+                : serverError.message}
+            </p>
           </AuthToast>
         )}
-
-        {resendMessage && <AuthToast variant="success">{resendMessage}</AuthToast>}
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-5 space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-3.5 space-y-3">
         <AuthInput
           label="Email address"
           type="email"
@@ -283,8 +240,8 @@ function LoginForm() {
       </form>
 
       {isDevelopment && (
-        <div className="mt-5 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3">
-          <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+        <div className="mt-3.5 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-2.5">
+          <p className="mb-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
             Development Quick Login
           </p>
           <div className="grid grid-cols-3 gap-2">
@@ -304,11 +261,11 @@ function LoginForm() {
               variant="outline"
               size="sm"
               disabled={isSubmitting || devRoleLoading !== null}
-              onClick={() => void handleDevLogin('STAFF')}
+              onClick={() => void handleDevLogin('OWNER')}
               className="gap-1 border-[#CBD5E1] text-xs font-semibold text-[#101D35]"
             >
-              <ClipboardCheck className="h-3.5 w-3.5 text-[#007A74]" aria-hidden="true" />
-              {devRoleLoading === 'STAFF' ? '...' : 'Staff'}
+              <Building2 className="h-3.5 w-3.5 text-[#007A74]" aria-hidden="true" />
+              {devRoleLoading === 'OWNER' ? '...' : 'Owner'}
             </Button>
             <Button
               type="button"
@@ -325,7 +282,7 @@ function LoginForm() {
         </div>
       )}
 
-      <p className="mt-5 text-center text-sm text-[#64748B]">
+      <p className="mt-3.5 text-center text-xs text-[#64748B] sm:text-sm">
         New to Drivo?{' '}
         <Link
           href={buildAuthHref('/signup')}
@@ -344,7 +301,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[340px] items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white p-8 shadow-sm">
+        <div className="flex min-h-[260px] items-center justify-center py-6">
           <AuthLoader size="md" label="Loading sign-in..." />
         </div>
       }

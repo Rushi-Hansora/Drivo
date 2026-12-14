@@ -111,7 +111,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-7">
+    <div className="w-full">
       <AuthHeader
         title="Set a new password"
         subtitle="Create a strong password to protect your Drivo account."

@@ -1,80 +1,150 @@
 'use client';
 
-import { Building2, Clock, RefreshCw } from 'lucide-react';
+import { Mail, RefreshCw } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
-import { AuthFooter } from '@/components/auth/auth-footer';
-import { AuthHeader } from '@/components/auth/auth-header';
+import { Suspense, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AuthToast } from '@/components/auth/auth-toast';
-import { PrimaryButton } from '@/components/auth/primary-button';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getOwnerApplicationStatusMock } from '@/lib/auth/auth-api';
-import type { OwnerApplicationResponse } from '@/types/auth';
+import { Dialog } from '@/components/ui/dialog';
+import { DrivoLoader } from '@/components/ui/DrivoLoader';
+import { ApiClientError } from '@/lib/api/client';
+import { resendVerificationAuthenticatedRequest } from '@/lib/auth/auth-api';
+import { useAuth } from '@/lib/auth/auth-store';
 
-export default function OwnerPendingPage() {
-  const [application, setApplication] = useState<OwnerApplicationResponse>(() =>
-    getOwnerApplicationStatusMock(),
+function OwnerPendingContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { user, isInitializing } = useAuth();
+  const emailParam = searchParams.get('email');
+
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [feedback, setFeedback] = useState<{ variant: 'success' | 'info' | 'error'; text: string } | null>(
+    null,
   );
-  const [checkedNote, setCheckedNote] = useState<string | null>(null);
 
-  function handleRefreshStatus() {
-    const latest = getOwnerApplicationStatusMock();
-    setApplication(latest);
-    setCheckedNote('Application is still pending Administrator verification.');
+  useEffect(() => {
+    if (!isInitializing && user?.role === 'OWNER') {
+      router.replace('/owner');
+    }
+  }, [isInitializing, router, user]);
+
+  useEffect(() => {
+    if (cooldown <= 0) {
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
+  async function handleResend() {
+    if (resending || cooldown > 0) {
+      return;
+    }
+
+    if (!user) {
+      setFeedback({
+        variant: 'info',
+        text: 'Sign in with your business email first to send a fresh verification link, or check your inbox.',
+      });
+      return;
+    }
+
+    setResending(true);
+    setFeedback(null);
+    try {
+      const result = await resendVerificationAuthenticatedRequest();
+      setFeedback({ variant: 'success', text: result.message });
+      setCooldown(60);
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        text: err instanceof ApiClientError ? err.message : 'Unable to resend verification email.',
+      });
+    } finally {
+      setResending(false);
+    }
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-3.5rem)] max-w-xl items-center px-4 py-10 sm:px-6">
-      <div className="w-full rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
-        <AuthHeader
-          title="Application under review"
-          subtitle="Thank you for registering your fleet business with Drivo."
-        />
+    <main className="min-h-[calc(100dvh-3.5rem)] bg-[#F8FAFC] px-4 py-8">
+      <Dialog open preventClose labelledBy="owner-pending-title">
+        <div className="space-y-5 text-left">
+          <div className="flex justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+            <Image
+              src="/illustrations/review-pending.svg"
+              alt="Verify your email before admin review"
+              width={220}
+              height={150}
+              priority
+              className="h-32 w-auto"
+            />
+          </div>
 
-        <div className="mt-5 space-y-4">
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-heading text-sm font-bold text-[#101D35]">
-                <Building2 className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
-                <span>{application.businessName}</span>
-              </div>
-              <Badge variant="warning" className="gap-1">
-                <Clock className="h-3 w-3" aria-hidden="true" />
-                Pending Admin Approval
-              </Badge>
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium text-[#101D35]">
+              <Mail className="h-3.5 w-3.5 text-[#007A74]" aria-hidden="true" />
+              <span>Email verification required</span>
             </div>
-            <p className="mt-1.5 text-xs text-[#64748B]">
-              Partner contact: <span className="font-medium text-[#101D35]">{application.businessEmail}</span>
+            <h1 id="owner-pending-title" className="font-heading text-xl font-bold text-[#101D35]">
+              Verify your email
+            </h1>
+            <p className="text-sm leading-relaxed text-[#64748B]">
+              {emailParam ? (
+                <>
+                  We sent a verification link to{' '}
+                  <span className="font-semibold text-[#101D35]">{emailParam}</span>. Open that
+                  link to confirm your email so administrators can review your business.
+                </>
+              ) : (
+                'Verify your business email address first. Once verified, administrators are notified to review your application.'
+              )}
             </p>
           </div>
 
-          <AuthToast variant="info">
-            Your business stays in <strong>pending</strong> status until reviewed by a Drivo
-            administrator. Vehicles you prepare will remain hidden from public listings until
-            approved.
-          </AuthToast>
+          {feedback && <AuthToast variant={feedback.variant}>{feedback.text}</AuthToast>}
 
-          {checkedNote && <AuthToast variant="warning">{checkedNote}</AuthToast>}
-
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
             <Button
               type="button"
               variant="outline"
-              onClick={handleRefreshStatus}
-              className="min-h-[48px] rounded-xl border-[#CBD5E1] font-semibold text-[#101D35]"
+              disabled={resending || cooldown > 0}
+              onClick={() => void handleResend()}
+              className="w-full gap-1.5 rounded-lg border-[#E2E8F0] text-[#101D35] sm:flex-1"
             >
-              <RefreshCw className="mr-1.5 h-4 w-4 text-[#007A74]" aria-hidden="true" />
-              Refresh Status
+              <RefreshCw className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
+              {cooldown > 0 ? `Resend in ${cooldown}s` : resending ? 'Sending...' : 'Resend'}
             </Button>
-            <Link href="/login?as=owner" className="block">
-              <PrimaryButton type="button">Back to Sign in</PrimaryButton>
+            <Link href="/login?as=owner" className="w-full sm:flex-1">
+              <Button
+                type="button"
+                variant="brand"
+                className="w-full rounded-lg font-bold text-[#101D35]"
+              >
+                Back to login
+              </Button>
             </Link>
           </div>
         </div>
-
-        <AuthFooter />
-      </div>
+      </Dialog>
     </main>
+  );
+}
+
+export default function OwnerPendingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[60vh] items-center justify-center bg-[#F8FAFC]">
+          <DrivoLoader size="md" showLabel label="Loading status..." />
+        </div>
+      }
+    >
+      <OwnerPendingContent />
+    </Suspense>
   );
 }

@@ -14,7 +14,7 @@ export default function UnauthorizedPage() {
   const dashboardHref = user ? getDefaultDashboardForRole(user.role) : '/login';
 
   return (
-    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-7">
+    <div className="w-full">
       <AuthHeader
         title="Access restricted"
         subtitle="Your account does not have permission to open that area."

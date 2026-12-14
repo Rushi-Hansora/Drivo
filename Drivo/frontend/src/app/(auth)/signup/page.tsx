@@ -1,11 +1,13 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, MailCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { DRIVO_EASE } from '@/components/motion/motion-primitives';
 import { AuthFooter } from '@/components/auth/auth-footer';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthInput } from '@/components/auth/auth-input';
@@ -18,7 +20,7 @@ import { PasswordStrength } from '@/components/auth/password-strength';
 import { PrimaryButton } from '@/components/auth/primary-button';
 import { Button } from '@/components/ui/button';
 import { ApiClientError } from '@/lib/api/client';
-import { registerCustomerRequest, registerOwnerMock } from '@/lib/auth/auth-api';
+import { registerCustomerRequest, registerOwnerRequest } from '@/lib/auth/auth-api';
 import { useAuth } from '@/lib/auth/auth-store';
 import {
   type CustomerSignupValues,
@@ -152,7 +154,7 @@ function SignupContent() {
     const step1Values = ownerStep1Form.getValues();
 
     try {
-      const result = await registerOwnerMock({
+      await registerOwnerRequest({
         fullName: step1Values.fullName.trim(),
         businessEmail: step1Values.businessEmail.trim(),
         phone: step1Values.phone.trim(),
@@ -160,20 +162,20 @@ function SignupContent() {
         businessName: step2Values.businessName.trim(),
         businessAddress: step2Values.businessAddress.trim(),
       });
-      setSubmitted({
-        kind: 'owner',
-        email: step1Values.businessEmail.trim(),
-        businessName: step2Values.businessName.trim(),
-        message: result.message,
-      });
-    } catch {
-      setOwnerError('Unable to submit your partner application right now. Please try again.');
+      const encodedEmail = encodeURIComponent(step1Values.businessEmail.trim());
+      router.replace(`/owner/pending?email=${encodedEmail}`);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setOwnerError(err.message);
+      } else {
+        setOwnerError('Unable to submit your partner application right now. Please try again.');
+      }
     }
   }
 
   if (isInitializing || user) {
     return (
-      <div className="flex min-h-[380px] items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white p-8 shadow-sm">
+      <div className="flex min-h-[260px] items-center justify-center py-6">
         <AuthLoader size="md" label="Checking your session..." />
       </div>
     );
@@ -182,11 +184,21 @@ function SignupContent() {
   if (submitted) {
     const isOwnerSuccess = submitted.kind === 'owner';
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-7">
+      <motion.div
+        initial={{ opacity: 0, y: 12, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.28, ease: DRIVO_EASE }}
+        className="w-full"
+      >
         <div className="flex flex-col items-start gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E6FAF9] text-[#007A74]">
+          <motion.div
+            initial={{ scale: 0.75, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 24, delay: 0.05 }}
+            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E6FAF9] text-[#007A74]"
+          >
             <MailCheck className="h-6 w-6" aria-hidden="true" />
-          </div>
+          </motion.div>
 
           <div className="space-y-1.5">
             <h1 className="font-heading text-2xl font-bold text-[#101D35]">
@@ -241,12 +253,12 @@ function SignupContent() {
         </div>
 
         <AuthFooter />
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-7">
+    <div className="w-full">
       <AuthHeader
         title={mode === 'owner' ? 'Register your fleet business' : 'Create your Drivo account'}
         subtitle={
@@ -382,11 +394,11 @@ function SignupContent() {
             </span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-            <div
-              className={cn(
-                'h-full rounded-full bg-[#00C2B8] transition-all duration-300 ease-out drivo-motion-safe',
-                ownerStep === 1 ? 'w-1/2' : 'w-full',
-              )}
+            <motion.div
+              initial={false}
+              animate={{ width: ownerStep === 1 ? '50%' : '100%' }}
+              transition={{ duration: 0.3, ease: DRIVO_EASE }}
+              className="h-full rounded-full bg-[#00C2B8]"
             />
           </div>
         </div>
@@ -551,7 +563,7 @@ export default function SignupPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[380px] items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white p-8 shadow-sm">
+        <div className="flex min-h-[260px] items-center justify-center py-6">
           <AuthLoader size="md" label="Loading registration..." />
         </div>
       }

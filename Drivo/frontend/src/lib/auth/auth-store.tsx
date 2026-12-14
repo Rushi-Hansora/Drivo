@@ -28,6 +28,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const AUTH_CHANNEL_NAME = 'drivo-auth';
 
 let inFlightRefresh: Promise<AuthTokenResponse> | null = null;
+let initialRestorePromise: Promise<AuthTokenResponse | null> | null = null;
 
 async function callRefreshEndpoint(): Promise<AuthTokenResponse> {
   const { data } = await apiFetch<AuthTokenResponse>('/auth/refresh', {
@@ -56,6 +57,13 @@ export function refreshSessionSingleFlight(): Promise<AuthTokenResponse> {
     return activePromise;
   }
   return inFlightRefresh;
+}
+
+function restoreInitialSessionOnce(): Promise<AuthTokenResponse | null> {
+  if (!initialRestorePromise) {
+    initialRestorePromise = refreshSessionSingleFlight().catch(() => null);
+  }
+  return initialRestorePromise;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -89,8 +97,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const handleSessionEnded = useCallback(() => {
     clearLocalAuth();
-    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-      router.replace('/login?reason=session_ended');
+    initialRestorePromise = null;
+    if (
+      typeof window !== 'undefined' &&
+      !window.location.pathname.startsWith('/login') &&
+      !window.location.pathname.startsWith('/session-expired')
+    ) {
+      router.replace('/session-expired');
     }
   }, [clearLocalAuth, router]);
 
@@ -128,26 +141,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return undefined;
   }, [clearLocalAuth, router]);
 
-  // Silent restore once on app start
+  // Silent restore once on app start (React Strict Mode safe: single initial promise)
   useEffect(() => {
     let active = true;
     (async () => {
-      try {
-        const result = await refreshSessionSingleFlight();
-        if (active) {
-          accessTokenRef.current = result.accessToken;
-          setUser(result.user);
-        }
-      } catch {
-        if (active) {
-          accessTokenRef.current = null;
-          setUser(null);
-        }
-      } finally {
-        if (active) {
-          setIsInitializing(false);
-        }
+      const result = await restoreInitialSessionOnce();
+      if (!active) {
+        return;
       }
+      if (result) {
+        accessTokenRef.current = result.accessToken;
+        setUser(result.user);
+      } else {
+        accessTokenRef.current = null;
+        setUser(null);
+      }
+      setIsInitializing(false);
     })();
     return () => {
       active = false;
@@ -163,6 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       suppressAuthRedirect: true,
     });
     accessTokenRef.current = data.accessToken;
+    initialRestorePromise = Promise.resolve(data);
     setUser(data.user);
     return data.user;
   }, []);
@@ -176,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       suppressAuthRedirect: true,
     });
     accessTokenRef.current = data.accessToken;
+    initialRestorePromise = Promise.resolve(data);
     setUser(data.user);
     return data.user;
   }, []);
@@ -190,8 +201,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     } finally {
       clearLocalAuth();
+      initialRestorePromise = null;
       broadcastLogout();
-      router.push('/login');
+      router.push('/login?reason=logged_out');
     }
   }, [broadcastLogout, clearLocalAuth, router]);
 
@@ -203,8 +215,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     } finally {
       clearLocalAuth();
+      initialRestorePromise = null;
       broadcastLogout();
-      router.push('/login');
+      router.push('/login?reason=logged_out');
     }
   }, [broadcastLogout, clearLocalAuth, router]);
 

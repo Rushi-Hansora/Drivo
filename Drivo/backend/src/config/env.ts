@@ -49,6 +49,11 @@ const envSchema = z
     OTEL_EXPORTER_OTLP_ENDPOINT: z.string().url().default('http://localhost:4318'),
     LOKI_URL: z.string().optional().default(''),
     METRICS_TOKEN: z.string().optional().default(''),
+
+    CLOUDINARY_CLOUD_NAME: z.string().trim().optional().default(''),
+    CLOUDINARY_API_KEY: z.string().trim().optional().default(''),
+    CLOUDINARY_API_SECRET: z.string().trim().optional().default(''),
+    CLOUDINARY_UPLOAD_FOLDER: z.string().trim().min(1).default('drivo'),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production' && !data.COOKIE_SECURE) {

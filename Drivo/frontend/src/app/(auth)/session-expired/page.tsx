@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 
 export default function SessionExpiredPage() {
   return (
-    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-7">
+    <div className="w-full">
       <AuthHeader
         title="Session expired"
         subtitle="For your security, your Drivo session ended or was signed out on another device."

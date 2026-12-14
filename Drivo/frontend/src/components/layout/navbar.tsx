@@ -1,68 +1,169 @@
 'use client';
 
-import { LogOut, Shield, UserCheck } from 'lucide-react';
+import { Bell, Building2, LogOut, Shield, UserCheck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Badge } from '@/components/ui/badge';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { fetchAdminNotificationsRequest } from '@/lib/auth/auth-api';
 import { useAuth } from '@/lib/auth/auth-store';
 import { getDefaultDashboardForRole } from '@/lib/auth/redirect';
+import { cn } from '@/lib/utils';
 
 export function Navbar() {
+  const pathname = usePathname();
   const { user, isInitializing, logout } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const isAdmin = user?.role === 'ADMIN';
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setUnreadCount(0);
+      return undefined;
+    }
+
+    let active = true;
+
+    const loadUnread = async () => {
+      try {
+        const res = await fetchAdminNotificationsRequest({ skipGlobalLoader: true });
+        if (active) {
+          setUnreadCount(res.unreadCount);
+        }
+      } catch {
+        // Silent background refresh
+      }
+    };
+
+    void loadUnread();
+    const timer = setInterval(() => {
+      void loadUnread();
+    }, 30_000);
+
+    const handleFocus = () => {
+      void loadUnread();
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [isAdmin, pathname]);
 
   return (
-    <header className="border-b border-border bg-card/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
-        <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
+    <header className="border-b border-[#E2E8F0] bg-white">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007A74]"
+        >
           <Image
-            src="/drivo-logo.jpg"
+            src="/drivo-logo-horizontal.svg"
             alt="Drivo — Your Journey, Your Ride."
-            width={36}
-            height={36}
+            width={125}
+            height={32}
             priority
-            className="h-9 w-9 rounded-md border border-border object-cover"
+            className="h-7 w-auto sm:h-8"
           />
-          <div className="flex flex-col leading-none">
-            <span className="text-base font-bold text-[#101D35]">Drivo</span>
-            <span className="text-[10px] font-medium text-[#00C2B8]">Your Journey, Your Ride.</span>
-          </div>
         </Link>
 
-        <nav className="flex items-center gap-2 text-sm">
+        <nav className="flex items-center gap-1 text-sm sm:gap-2" aria-label="Primary navigation">
           {isInitializing ? (
-            <span className="text-xs text-muted-foreground">Checking session...</span>
+            <span className="text-xs text-[#64748B]">Checking session...</span>
           ) : user ? (
             <>
               <Link href={getDefaultDashboardForRole(user.role)}>
-                <Button variant="ghost" size="sm" className="gap-1.5">
-                  <UserCheck className="h-4 w-4" />
-                  Dashboard
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    'gap-1.5 text-[#101D35]',
+                    pathname === getDefaultDashboardForRole(user.role) && 'bg-[#F8FAFC] font-semibold',
+                  )}
+                >
+                  <UserCheck className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    {isAdmin ? 'Overview' : 'Dashboard'}
+                  </span>
                 </Button>
               </Link>
+
+              {isAdmin && (
+                <>
+                  <Link href="/admin/owners">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={cn(
+                        'gap-1.5 text-[#101D35]',
+                        pathname?.startsWith('/admin/owners') && 'bg-[#F8FAFC] font-semibold',
+                      )}
+                    >
+                      <Building2 className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
+                      <span className="hidden sm:inline">Owners</span>
+                    </Button>
+                  </Link>
+
+                  <Link href="/admin/notifications" aria-label={`Notifications (${unreadCount} unread)`}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={cn(
+                        'relative gap-1.5 text-[#101D35]',
+                        pathname === '/admin/notifications' && 'bg-[#F8FAFC] font-semibold',
+                      )}
+                    >
+                      <Bell className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
+                      <span className="hidden md:inline">Notifications</span>
+                      {unreadCount > 0 && (
+                        <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-[#00C2B8] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#101D35]">
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
+                      )}
+                    </Button>
+                  </Link>
+                </>
+              )}
+
               <Link href="/account/security">
-                <Button variant="ghost" size="sm" className="gap-1.5">
-                  <Shield className="h-4 w-4" />
-                  Security
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    'gap-1.5 text-[#101D35]',
+                    pathname === '/account/security' && 'bg-[#F8FAFC] font-semibold',
+                  )}
+                >
+                  <Shield className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
+                  <span className="hidden sm:inline">Security</span>
                 </Button>
               </Link>
-              <Badge variant="secondary" className="hidden sm:inline-flex">
-                {user.role}
-              </Badge>
-              <Button variant="outline" size="sm" onClick={() => void logout()} className="gap-1.5">
-                <LogOut className="h-3.5 w-3.5" />
-                Sign out
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void logout()}
+                className="gap-1.5 border-[#E2E8F0] text-[#101D35]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden xs:inline sm:inline">Sign out</span>
               </Button>
             </>
           ) : (
             <>
               <Link href="/login">
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" className="text-[#101D35]">
                   Sign in
                 </Button>
               </Link>
               <Link href="/signup">
-                <Button size="sm">Create account</Button>
+                <Button variant="brand" size="sm">
+                  Create account
+                </Button>
               </Link>
             </>
           )}

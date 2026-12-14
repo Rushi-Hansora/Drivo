@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export function AuthFooter() {
   return (
-    <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-4 text-xs text-[#64748B]">
+    <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3 text-xs text-[#64748B]">
       <span>&copy; {new Date().getFullYear()} Drivo Rentals</span>
       <div className="flex items-center gap-4">
         <Link

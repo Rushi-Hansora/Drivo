@@ -2,18 +2,15 @@
 
 import { ArrowLeft, CheckCircle2, MailWarning, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AuthFooter } from '@/components/auth/auth-footer';
 import { AuthHeader } from '@/components/auth/auth-header';
-import { AuthInput } from '@/components/auth/auth-input';
 import { AuthLoader } from '@/components/auth/auth-loader';
 import { AuthToast } from '@/components/auth/auth-toast';
 import { PrimaryButton } from '@/components/auth/primary-button';
-import { Button } from '@/components/ui/button';
 import { ApiClientError } from '@/lib/api/client';
 import {
   resendVerificationAuthenticatedRequest,
-  resendVerificationByEmailMock,
   verifyEmailRequest,
 } from '@/lib/auth/auth-api';
 import { useAuth } from '@/lib/auth/auth-store';
@@ -41,7 +38,6 @@ export function VerifyEmailClient() {
   const [message, setMessage] = useState('Verifying your email address...');
   const [cooldown, setCooldown] = useState(0);
   const [resending, setResending] = useState(false);
-  const [resendEmail, setResendEmail] = useState('');
   const [resendStatus, setResendStatus] = useState<{ variant: 'success' | 'error'; text: string } | null>(
     null,
   );
@@ -132,30 +128,8 @@ export function VerifyEmailClient() {
     }
   }
 
-  async function handlePublicEmailResend(event: FormEvent) {
-    event.preventDefault();
-    const trimmed = resendEmail.trim();
-    if (!trimmed || resending || cooldown > 0) {
-      return;
-    }
-    setResending(true);
-    setResendStatus(null);
-    try {
-      const result = await resendVerificationByEmailMock(trimmed);
-      setResendStatus({ variant: 'success', text: result.message });
-      setCooldown(RESEND_COOLDOWN_SECONDS);
-    } catch {
-      setResendStatus({
-        variant: 'error',
-        text: 'Unable to queue verification email right now.',
-      });
-    } finally {
-      setResending(false);
-    }
-  }
-
   return (
-    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-7">
+    <div className="w-full">
       <AuthHeader
         title="Email verification"
         subtitle="Confirming email ownership for your Drivo account."
@@ -207,31 +181,10 @@ export function VerifyEmailClient() {
               </span>
             </PrimaryButton>
           ) : (
-            <form onSubmit={(e) => void handlePublicEmailResend(e)} className="space-y-3">
-              <AuthInput
-                label="Account email to resend"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                required
-                value={resendEmail}
-                onChange={(e) => setResendEmail(e.target.value)}
-                disabled={resending || cooldown > 0}
-              />
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={!resendEmail.trim() || resending || cooldown > 0}
-                className="min-h-[48px] w-full rounded-xl border-[#CBD5E1] font-semibold text-[#101D35]"
-              >
-                <RefreshCw className="mr-1.5 h-4 w-4 text-[#007A74]" aria-hidden="true" />
-                {cooldown > 0
-                  ? `Resend available in ${cooldown}s`
-                  : resending
-                    ? 'Sending...'
-                    : 'Resend verification email'}
-              </Button>
-            </form>
+            <AuthToast variant="info">
+              Please sign in first to resend a fresh verification link, or check your inbox for the
+              latest message.
+            </AuthToast>
           )}
         </div>
       )}

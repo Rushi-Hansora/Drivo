@@ -320,3 +320,101 @@ This file maintains an ordered, chronological record of all user prompts and com
 - **Actions / Output:**
   - Removed the erroneous `if (formState.isSubmitting) return;` guard inside `react-hook-form` `handleSubmit` callbacks in `signup/page.tsx`, `login/page.tsx`, `forgot-password/page.tsx`, and `reset-password/page.tsx` (`react-hook-form` sets `isSubmitting = true` before calling `onSubmit`, which previously aborted submissions silently).
   - Positioned `customerError` banner directly above the submit button in `signup/page.tsx` for immediate visibility on mobile and desktop viewports.
+
+
+### 30. Auth Frontend Phase 6 — Session Restore, Role Redirects & Protected Routes
+- **Date:** 2026-12-14
+- **Status:** Completed (Phase 6 of 7 — awaiting approval for Phase 7)
+- **Prompt:**
+  > start phase 6
+- **Actions / Output:**
+  - Enhanced `frontend/src/lib/auth/redirect.ts` with `isPathAllowedForRole` and `resolvePostLoginRedirect` so post-login `next` redirects must both be safe relative paths AND permitted for the backend-assigned role; wired into `frontend/src/app/(auth)/login/page.tsx`.
+  - Created `frontend/src/lib/auth/auth-session.ts` exporting session store & role-redirect helpers.
+  - Hardened `frontend/src/lib/auth/auth-store.tsx` with `initialRestorePromise` so React Strict Mode double-mounting on app load never fires `/auth/refresh` twice, updated ended-session redirect to `/session-expired` and logout redirect to `/login?reason=logged_out`.
+  - Updated `frontend/src/lib/api/client.ts` to support optional `NEXT_PUBLIC_API_URL` and `credentials: 'include'` for cross-origin cookie transport alongside CSRF `X-Requested-With: drivo`.
+  - Updated `frontend/src/components/auth/role-guard.tsx` to redirect disallowed authenticated roles cleanly to `/unauthorized`.
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck` & `lint`.
+
+
+### 31. Auth Frontend Phase 7 — Final Verification & Production Build
+- **Date:** 2026-12-14
+- **Status:** Completed (Phase 7 of 7 — Auth Frontend complete)
+- **Prompt:**
+  > start phase 7
+- **Actions / Output:**
+  - Executed `npm run typecheck` (`tsc --noEmit`), `npm run lint` (`eslint`), and `npm run build` (`next build` — 22/22 static pages compiled cleanly).
+  - Ran 16 unit assertions covering `evaluatePassword`, `loginFormSchema`, `customerSignupSchema`, `ownerStep1Schema`, `ownerStep2Schema`, `sanitizeNextPath`, `isPathAllowedForRole`, and `resolvePostLoginRedirect`.
+  - Restarted clean Next.js dev server (`localhost:3001`) and verified HTTP `200`/`307` status codes across all 24 auth/app/asset routes plus live `/api/v1/auth/*` cookie refresh, login rejection (`401`), forgot-password (`202`), and logout (`204`) flows.
+
+
+### 32. Replace Brand Logo with Official Drivo SVG Logo Kit Across All Pages
+- **Date:** 2026-12-14
+- **Status:** Completed
+- **Prompt:**
+  > Replace previous logo with `drivo-logo-primary.svg`, `drivo-logo-horizontal.svg`, and `drivo-icon.svg` across appropriate positions on all pages.
+- **Actions / Output:**
+  - Moved `drivo-logo-primary.svg`, `drivo-logo-horizontal.svg`, and `drivo-icon.svg` to `frontend/public/` and removed `frontend/public/drivo-logo.jpg`.
+  - Updated `frontend/src/app/layout.tsx` metadata `icons` (`icon` and `apple`) to `/drivo-icon.svg` for all pages.
+  - Updated `frontend/src/components/layout/navbar.tsx` (rendered globally across all routes) and `frontend/src/components/auth/auth-header.tsx` (shared across `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/verify-email`, `/accept-invite`, `/session-expired`, `/unauthorized`, `/owner/pending`, `/owner/rejected`) to use `/drivo-logo-horizontal.svg`.
+  - Updated `frontend/src/app/(public)/page.tsx` hero emblem to `/drivo-logo-primary.svg` and added `/drivo-icon.svg` brand badge inside `frontend/src/components/auth/auth-slider.tsx`.
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck`, `lint`, and live SVG asset HTTP `200` responses.
+
+
+### 33. Add Framer Motion Smooth Transitions & Tactile Micro-Interactions
+- **Date:** 2026-12-14
+- **Status:** Completed
+- **Prompt:**
+  > Add Framer Motion transitions across UI/UX components where needed for smoother user experience.
+- **Actions / Output:**
+  - Installed `framer-motion` in `frontend/`.
+  - Created `frontend/src/components/motion/motion-primitives.tsx` (`MotionProvider` wrapping `<MotionConfig reducedMotion="user">`, `FadeSlideIn`, `StaggerContainer`, `StaggerItem`) and mounted `MotionProvider` globally in `frontend/src/app/layout.tsx`.
+  - Upgraded `RoleToggle` (spring `layoutId="drivo-auth-role-pill"`), `AuthSlider` (smooth route entry & cross-fading `AnimatePresence` copy captions), `SignupPage` (spring check-email card & animated step bar), `PrimaryButton` (tactile hover/tap physics), `PasswordStrength` (smooth width fill & rule pulse), `FormError` / `AuthToast` (`AnimatePresence` / glide), `NetworkProgressBar` / `GlobalLoadingOverlay` (`AnimatePresence` enter/exit), and `(public)/page.tsx` (staggered card reveal).
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck`, `lint`, and live `localhost:3001` rendering.
+
+
+### 34. Compact Viewport-Fit Auth Box, Internal Scroll & Live Animated Theme Backdrop
+- **Date:** 2026-12-14
+- **Status:** Completed
+- **Prompt:**
+  > Fit login and auth pages cleanly inside the screen with internal scroll when content overflows, reduce sizing, wrap form and image inside a rounded box with directional transitions, and add a live moving brand-color shade background.
+- **Actions / Output:**
+  - Redesigned `frontend/src/components/auth/auth-slider.tsx` into a centered, viewport-fitting `rounded-[26px]` card (`max-w-[940px]`, `lg:h-[min(640px,calc(100dvh-5.5rem))]`) with an inset `rounded-[18px]` artwork frame, internal scrolling on the form pane (`.drivo-scroll`), directional Framer Motion enter transitions, and a live animated radial-gradient backdrop using Drivo's 4 brand colors (`#00C2B8`, `#101D35`, `#64748B`, `#F8FAFC`).
+  - Tightened `AuthInput`, `AuthHeader`, `AuthFooter`, and `login/page.tsx` vertical spacing and removed redundant inner card borders across all 8 `(auth)` pages so the entire login view fits comfortably inside the viewport.
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck`, `lint`, and live `localhost:3001` routes.
+
+
+### 35. Sample Dashboard Home Pages for Customer, Staff & Admin Roles
+- **Date:** 2026-12-14
+- **Status:** Completed
+- **Prompt:**
+  > Generate sample dashboard home pages for all three roles (`CUSTOMER`, `STAFF`, `ADMIN`).
+- **Actions / Output:**
+  - Created reusable `frontend/src/components/dashboard/dashboard-shell.tsx` (`DashboardHero`, `DashboardMetricGrid`, `SampleDataNotice`) using Drivo's 4-color palette, `/drivo-icon.svg` mark, and Framer Motion stagger/slide animations.
+  - Upgraded `frontend/src/app/(customer)/customer/page.tsx` with KPI metrics, interactive sample fleet category selector, active trip card, and preserved live email verification / security links.
+  - Upgraded `frontend/src/app/(staff)/staff/page.tsx` with shift KPIs, animated queue filter pills (`All Tasks`, `Pickups`, `Returns`, `KYC Queue`), and handover protocol summary.
+  - Upgraded `frontend/src/app/(admin)/admin/page.tsx` with executive KPIs, branch utilization overview, and preserved live Staff Invite & User Status controls.
+  - Updated `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, and verified `typecheck`, `lint`, and live `localhost:3001` routes & chunks.
+
+
+### 36. Cloudinary Media Storage & Signed Upload Setup (Backend + Frontend)
+- **Date:** 2026-12-14
+- **Status:** Completed
+- **Prompt:**
+  > Set up Cloudinary for image storage across the project.
+- **Actions / Output:**
+  - Installed `cloudinary` SDK in `backend/` and added Zod-validated `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `CLOUDINARY_UPLOAD_FOLDER` to `backend/src/config/env.ts` and `backend/.env.example`, plus `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` to `frontend/.env.example`.
+  - Created `backend/src/config/cloudinary.ts` and `backend/src/modules/media/` (`media.schemas.ts`, `media.service.ts`, `media.controller.ts`, `media.routes.ts`) mounted at `/api/v1/media`, enforcing per-purpose RBAC (`VEHICLE_IMAGE` -> `ADMIN`, `INSPECTION_PHOTO` -> `STAFF`/`ADMIN`, `KYC_DOCUMENT` & `AVATAR` -> authenticated user folder), 5 MB / JPEG-PNG-WebP limits, server-signed upload parameters, and folder-scoped deletion.
+  - Updated `frontend/next.config.ts` (`images.remotePatterns` for `res.cloudinary.com` + `connect-src` CSP allowing `api.cloudinary.com`), created `frontend/src/lib/media/cloudinary.ts` (signed XHR upload wired to `NetworkProgressBar` + `getOptimizedCloudinaryUrl` helper) and reusable `frontend/src/components/ui/cloudinary-image-upload.tsx`.
+  - Added `backend/tests/media.test.ts` and updated `docs/implementation-specification.md` and `docs/drivo-implementation-specification.pdf`.
+
+
+### 37. Owner Business Approval Workflow, Admin Review Notifications & Staff UI Cleanup
+- **Date:** 2026-12-14
+- **Status:** Completed
+- **Prompt:**
+  > Implement end-to-end Owner business approval flow: redirect new Owners to a non-closable waiting dialog until Admin approval, notify Admin via email and an in-app Notifications page, allow Admin to review details and request changes or approve/reject with Owner email & highlighted edit flow, integrate supplied SVG illustrations cleanly, remove Staff UI flows (replacing with Owner while keeping DB `STAFF` compatibility), and update project requirements & rules.
+- **Actions / Output:**
+  - **Database & Schema (`backend/prisma/schema.prisma`, migration `20261214150152_owner_approval_flow`):** Added `OWNER` to `UserRole`, added `OwnerApprovalStatus`, `OwnerReviewAction`, `NotificationType`, and models `OwnerBusiness`, `OwnerReviewEvent`, `Notification`; applied safely to both `drivo_db` and `drivo_test_db`.
+  - **Backend Modules (`auth`, `owner`, `admin`, `mail`):** Implemented `POST /api/v1/auth/register-owner`, first-time Owner email-verification trigger creating Admin `Notification` + branded HTML/text emails (`frontend/public/drivo-logo-horizontal.png`), `requireApprovedOwner` (`403 OWNER_NOT_APPROVED`), `GET/PATCH /api/v1/owner/business` (restricted to `CHANGES_REQUESTED`, resets to `PENDING`, notifies Admins), and Admin endpoints (`GET /owner-applications`, `GET /owner-applications/:id`, optimistic `version`-locked `approve`/`request-changes`/`reject` with `409` protection, `GET /notifications`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`).
+  - **Frontend & Assets (`frontend/src/`, `frontend/public/illustrations/`):** Extracted the 5 SVG illustrations (`approved`, `changes-requested`, `no-notifications`, `not-approved`, `review-pending`) and horizontal PNG logo; added non-closable `Dialog` (`ui/dialog.tsx`); implemented `/owner/pending` (60s + focus polling, 3-step `PENDING` tracker, `CHANGES_REQUESTED` highlighted-field edit form, first-visit `APPROVED` confirmation), `/owner/rejected`, `/owner` flat workspace, `/admin`, `/admin/owners`, `/admin/owners/[id]`, `/admin/notifications`, and `Navbar` 30s notification bell polling. Removed `(staff)/staff` and `(auth)/accept-invite` UI pages, swapped Staff dev quick-login to `Owner`, and removed duplicate logos inside auth forms.
+  - **Documentation & Verification:** Updated `docs/project-requirements.md`, `.agents/rules/backend-architecture.md`, `.agents/rules/frontend-architecture.md`, `docs/implementation-specification.md`, and regenerated `docs/drivo-implementation-specification.pdf`. Added `backend/tests/owner-approval.test.ts` (`39/39` backend tests passing), passed `tsc`/`eslint`/`next build`, and verified live `localhost:5000` + `localhost:3001` endpoints.

@@ -1,14 +1,9 @@
 'use client';
 
-import { ShieldAlert } from 'lucide-react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DrivoLoader } from '@/components/ui/DrivoLoader';
 import { useAuth } from '@/lib/auth/auth-store';
-import { getDefaultDashboardForRole } from '@/lib/auth/redirect';
 import type { UserRole } from '@/lib/auth/types';
 
 interface RoleGuardProps {
@@ -21,11 +16,15 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   const router = useRouter();
   const pathname = usePathname();
 
+  const unauthorized = !isInitializing && user !== null && !allowedRoles.includes(user.role);
+
   useEffect(() => {
     if (!isInitializing && !user) {
       router.replace(`/login?next=${encodeURIComponent(pathname || '/')}`);
+    } else if (unauthorized) {
+      router.replace('/unauthorized');
     }
-  }, [isInitializing, pathname, router, user]);
+  }, [isInitializing, pathname, router, unauthorized, user]);
 
   if (isInitializing || !user) {
     return (
@@ -35,26 +34,10 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
     );
   }
 
-  if (!allowedRoles.includes(user.role)) {
-    const dashboardHref = getDefaultDashboardForRole(user.role);
+  if (unauthorized) {
     return (
-      <div className="mx-auto flex min-h-[60vh] max-w-md items-center px-6">
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-red-700">
-              <ShieldAlert className="h-5 w-5" />
-              Access Denied
-            </CardTitle>
-            <CardDescription>
-              Your current role ({user.role}) does not have permission to view this page.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href={dashboardHref}>
-              <Button className="w-full">Go to your dashboard</Button>
-            </Link>
-          </CardContent>
-        </Card>
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <DrivoLoader size="md" showLabel label="Redirecting..." delayMs={0} />
       </div>
     );
   }

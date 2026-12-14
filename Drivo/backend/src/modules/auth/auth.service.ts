@@ -4,6 +4,7 @@ import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/appError';
 import {
+  sendAdminNewOwnerEmail,
   sendExistingEmailRegistrationNotice,
   sendPasswordChangedEmail,
   sendPasswordResetConfirmationEmail,
@@ -16,6 +17,7 @@ import {
   type ForgotPasswordInput,
   type LoginInput,
   type RegisterInput,
+  type RegisterOwnerInput,
   type ResetPasswordInput,
   type VerifyEmailInput,
   normalizeEmail,
@@ -94,13 +96,109 @@ export async function registerCustomer(input: RegisterInput, meta: RequestMeta):
   void sendVerificationEmail(email, fullName, rawToken);
 }
 
+export async function registerOwner(input: RegisterOwnerInput, meta: RequestMeta): Promise<void> {
+  const email = normalizeEmail(input.businessEmail);
+  const fullName = input.fullName.trim();
+  const phone = input.phone.trim();
+  const businessName = input.businessName.trim();
+  const businessAddress = input.businessAddress.trim();
+  validatePasswordPolicy(input.password, email);
+
+  const existing = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
+
+  if (existing) {
+    void sendExistingEmailRegistrationNotice(email);
+    return;
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const rawToken = generateRawOpaqueToken();
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + EMAIL_VERIFY_TTL_MS);
+
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.create({
+      data: {
+        fullName,
+        email,
+        phone,
+        passwordHash,
+        role: 'OWNER',
+        status: 'ACTIVE',
+        isActive: true,
+      },
+    });
+
+    const business = await tx.ownerBusiness.create({
+      data: {
+        userId: user.id,
+        businessName,
+        businessAddress,
+        phone,
+        status: 'PENDING',
+      },
+    });
+
+    await tx.ownerReviewEvent.create({
+      data: {
+        businessId: business.id,
+        actorId: user.id,
+        action: 'SUBMITTED',
+        message: 'Business application submitted.',
+        fields: ['businessName', 'businessAddress', 'phone'],
+      },
+    });
+
+    await tx.verificationToken.create({
+      data: {
+        userId: user.id,
+        purpose: 'EMAIL_VERIFY',
+        tokenHash,
+        expiresAt,
+      },
+    });
+
+    await tx.securityEvent.create({
+      data: {
+        userId: user.id,
+        type: 'OWNER_REGISTERED',
+        ipAddress: meta.ipAddress ?? null,
+        userAgent: truncateUserAgent(meta.userAgent),
+        metadata: { businessId: business.id, businessName },
+      },
+    });
+  });
+
+  void sendVerificationEmail(email, fullName, rawToken);
+}
+
 export async function verifyEmail(input: VerifyEmailInput, meta: RequestMeta): Promise<void> {
   const tokenHash = hashToken(input.token);
   const now = new Date();
 
   const tokenRecord = await prisma.verificationToken.findUnique({
     where: { tokenHash },
-    include: { user: { select: { id: true, emailVerifiedAt: true } } },
+    include: {
+      user: {
+        select: {
+          id: true,
+          fullName: true,
+          role: true,
+          emailVerifiedAt: true,
+          ownerBusiness: {
+            select: {
+              id: true,
+              businessName: true,
+              status: true,
+              submittedAt: true,
+            },
+          },
+        },
+      },
+    },
   });
 
   if (
@@ -112,6 +210,8 @@ export async function verifyEmail(input: VerifyEmailInput, meta: RequestMeta): P
     throw new AppError('Verification link is invalid or expired', 400, 'INVALID_OR_EXPIRED_LINK');
   }
 
+  let notifyAdminEmails: string[] = [];
+
   const claimed = await prisma.$transaction(async (tx) => {
     const res = await tx.verificationToken.updateMany({
       where: { id: tokenRecord.id, usedAt: null },
@@ -121,7 +221,9 @@ export async function verifyEmail(input: VerifyEmailInput, meta: RequestMeta): P
       return false;
     }
 
-    if (tokenRecord.user.emailVerifiedAt === null) {
+    const isFirstVerification = tokenRecord.user.emailVerifiedAt === null;
+
+    if (isFirstVerification) {
       await tx.user.update({
         where: { id: tokenRecord.userId },
         data: { emailVerifiedAt: now },
@@ -137,11 +239,45 @@ export async function verifyEmail(input: VerifyEmailInput, meta: RequestMeta): P
       },
     });
 
+    if (
+      isFirstVerification &&
+      tokenRecord.user.role === 'OWNER' &&
+      tokenRecord.user.ownerBusiness &&
+      tokenRecord.user.ownerBusiness.status === 'PENDING'
+    ) {
+      const admins = await tx.user.findMany({
+        where: { role: 'ADMIN', status: 'ACTIVE' },
+        select: { id: true, email: true },
+      });
+
+      if (admins.length > 0) {
+        await tx.notification.createMany({
+          data: admins.map((admin) => ({
+            recipientId: admin.id,
+            type: 'OWNER_PENDING_APPROVAL',
+            title: `New owner waiting for approval: ${tokenRecord.user.ownerBusiness!.businessName}`,
+            body: `${tokenRecord.user.fullName} verified their email and is awaiting review.`,
+            businessId: tokenRecord.user.ownerBusiness!.id,
+          })),
+        });
+        notifyAdminEmails = admins.map((admin) => admin.email);
+      }
+    }
+
     return true;
   });
 
   if (!claimed) {
     throw new AppError('Verification link is invalid or expired', 400, 'INVALID_OR_EXPIRED_LINK');
+  }
+
+  if (notifyAdminEmails.length > 0 && tokenRecord.user.ownerBusiness) {
+    void sendAdminNewOwnerEmail(notifyAdminEmails, {
+      ownerName: tokenRecord.user.fullName,
+      businessName: tokenRecord.user.ownerBusiness.businessName,
+      submittedAt: tokenRecord.user.ownerBusiness.submittedAt,
+      applicationId: tokenRecord.user.ownerBusiness.id,
+    });
   }
 }
 
@@ -539,6 +675,7 @@ export async function getCurrentUser(userId: string): Promise<AuthUserDto> {
 
 const DEV_ROLE_DEFAULTS: Record<UserRole, { fullName: string; email: string }> = {
   CUSTOMER: { fullName: 'Dev Customer', email: 'dev-customer@drivo.local' },
+  OWNER: { fullName: 'Dev Owner', email: 'dev-owner@drivo.local' },
   STAFF: { fullName: 'Dev Staff', email: 'dev-staff@drivo.local' },
   ADMIN: { fullName: 'Dev Admin', email: 'dev-admin@drivo.local' },
 };
@@ -573,6 +710,7 @@ export async function devLoginByRole(role: UserRole, meta: RequestMeta): Promise
         fullName: defaults.fullName,
         email: defaults.email,
         passwordHash: randomPassHash,
+        phone: role === 'OWNER' ? '+1 555 010 2026' : null,
         role,
         status: 'ACTIVE',
         isActive: true,
@@ -587,6 +725,24 @@ export async function devLoginByRole(role: UserRole, meta: RequestMeta): Promise
         emailVerifiedAt: true,
       },
     });
+  }
+
+  if (role === 'OWNER') {
+    const existingBusiness = await prisma.ownerBusiness.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+    if (!existingBusiness) {
+      await prisma.ownerBusiness.create({
+        data: {
+          userId: user.id,
+          businessName: 'Dev Coastal Rentals',
+          businessAddress: '240 Harbor Blvd, San Francisco, CA',
+          phone: '+1 555 010 2026',
+          status: 'PENDING',
+        },
+      });
+    }
   }
 
   return createLoginSession(user, meta);

@@ -1,10 +1,11 @@
 'use client';
 
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { type HTMLMotionProps, motion } from 'framer-motion';
+import type { ReactNode } from 'react';
 import { DrivoLoader } from '@/components/ui/DrivoLoader';
 import { cn } from '@/lib/utils';
 
-export interface PrimaryButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface PrimaryButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
   loading?: boolean;
   loadingLabel?: string;
   children: ReactNode;
@@ -22,15 +23,18 @@ export function PrimaryButton({
   const isDisabled = Boolean(disabled || loading);
 
   return (
-    <button
+    <motion.button
       type={type}
       disabled={isDisabled}
       aria-busy={loading ? 'true' : undefined}
+      whileHover={isDisabled ? undefined : { y: -1 }}
+      whileTap={isDisabled ? undefined : { scale: 0.985 }}
+      transition={{ duration: 0.14, ease: 'easeOut' }}
       className={cn(
-        'inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#00C2B8] px-5 py-2.5 text-sm font-bold text-[#101D35] shadow-sm transition-all duration-150',
-        'hover:bg-[#00B0A7] active:scale-[0.99]',
+        'inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#00C2B8] px-5 py-2.5 text-sm font-bold text-[#101D35] shadow-sm transition-colors duration-150',
+        'hover:bg-[#00B0A7]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007A74] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8FAFC]',
-        'disabled:cursor-not-allowed disabled:opacity-65 disabled:active:scale-100',
+        'disabled:cursor-not-allowed disabled:opacity-65',
         className,
       )}
       {...props}
@@ -43,6 +47,6 @@ export function PrimaryButton({
       ) : (
         children
       )}
-    </button>
+    </motion.button>
   );
 }

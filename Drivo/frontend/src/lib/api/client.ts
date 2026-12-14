@@ -134,10 +134,11 @@ async function executeFetch<T>(
       }
     }
 
-    const response = await fetch(`/api/v1${path}`, {
+    const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+    const response = await fetch(`${apiBase}/api/v1${path}`, {
       ...init,
       headers,
-      credentials: 'same-origin',
+      credentials: 'include',
       cache: init.cache ?? 'no-store',
     });
 

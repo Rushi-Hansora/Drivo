@@ -1,9 +1,14 @@
 import { apiFetch } from '@/lib/api/client';
 import type {
+  AdminNotificationsResponse,
+  AdminOwnerApplicationDetailResponse,
+  AdminOwnerApplicationsResponse,
   AuthTokenResponse,
   AuthUser,
   CustomerSignupPayload,
-  OwnerApplicationResponse,
+  OwnerApprovalStatus,
+  OwnerBusinessDto,
+  OwnerFlaggableField,
   OwnerSignupPayload,
   UserRole,
 } from '@/types/auth';
@@ -34,6 +39,19 @@ export async function registerCustomerRequest(
   payload: CustomerSignupPayload,
 ): Promise<{ message: string }> {
   const { data } = await apiFetch<{ message: string }>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    skipAuth: true,
+    skipAuthRetry: true,
+    suppressAuthRedirect: true,
+  });
+  return data;
+}
+
+export async function registerOwnerRequest(
+  payload: OwnerSignupPayload,
+): Promise<{ message: string }> {
+  const { data } = await apiFetch<{ message: string }>('/auth/register-owner', {
     method: 'POST',
     body: JSON.stringify(payload),
     skipAuth: true,
@@ -91,64 +109,119 @@ export async function fetchCurrentUserRequest(): Promise<AuthUser> {
   return data.user;
 }
 
-/**
- * MOCK: Backend does not yet expose an Owner signup contract (`OWNER` role,
- * business details, and approval status). This typed placeholder stays isolated
- * in `auth-api.ts` until the backend Owner module is implemented.
- */
-export async function registerOwnerMock(
-  payload: OwnerSignupPayload,
-): Promise<{ message: string; application: OwnerApplicationResponse }> {
-  await new Promise((resolve) => setTimeout(resolve, 650));
-  const application: OwnerApplicationResponse = {
-    status: 'PENDING',
-    businessName: payload.businessName,
-    businessEmail: payload.businessEmail,
-    submittedAt: new Date().toISOString(),
-  };
-
-  if (typeof window !== 'undefined') {
-    window.sessionStorage.setItem('drivo_mock_owner_application', JSON.stringify(application));
-  }
-
-  return {
-    message:
-      'Business application submitted for Admin review. Check your business email for verification updates.',
-    application,
-  };
+export async function fetchOwnerBusinessRequest(options?: {
+  skipGlobalLoader?: boolean;
+}): Promise<OwnerBusinessDto> {
+  const { data } = await apiFetch<OwnerBusinessDto>('/owner/business', {
+    skipGlobalLoader: options?.skipGlobalLoader ?? false,
+  });
+  return data;
 }
 
-/**
- * MOCK: Reads the locally simulated Owner application status for `/owner/pending`
- * and `/owner/rejected` until backend Owner status endpoints are available.
- */
-export function getOwnerApplicationStatusMock(): OwnerApplicationResponse {
-  if (typeof window !== 'undefined') {
-    const raw = window.sessionStorage.getItem('drivo_mock_owner_application');
-    if (raw) {
-      try {
-        return JSON.parse(raw) as OwnerApplicationResponse;
-      } catch {
-        // Fallback to default pending application preview
-      }
-    }
-  }
-  return {
-    status: 'PENDING',
-    businessName: 'Your Fleet Partner',
-    businessEmail: 'partner@drivo-fleet.example',
-    submittedAt: new Date().toISOString(),
-  };
+export async function resubmitOwnerBusinessRequest(payload: {
+  businessName: string;
+  businessAddress: string;
+  phone: string;
+}): Promise<OwnerBusinessDto> {
+  const { data } = await apiFetch<OwnerBusinessDto>('/owner/business', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return data;
 }
 
-/**
- * MOCK: Backend `POST /api/v1/auth/resend-verification` requires an authenticated
- * session (`requireAuth`). Used only when an unauthenticated user lands on
- * `/verify-email` with an expired link and requests a resend by email.
- */
-export async function resendVerificationByEmailMock(email: string): Promise<{ message: string }> {
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  return {
-    message: `If an unverified account exists for ${email}, a verification link request has been queued.`,
-  };
+export async function fetchAdminOwnerApplicationsRequest(params: {
+  status?: OwnerApprovalStatus;
+  search?: string;
+  page?: number;
+  limit?: number;
+  skipGlobalLoader?: boolean;
+}): Promise<AdminOwnerApplicationsResponse> {
+  const searchParams = new URLSearchParams();
+  if (params.status) searchParams.set('status', params.status);
+  if (params.search?.trim()) searchParams.set('search', params.search.trim());
+  if (params.page) searchParams.set('page', String(params.page));
+  if (params.limit) searchParams.set('limit', String(params.limit));
+  const query = searchParams.toString();
+
+  const { data } = await apiFetch<AdminOwnerApplicationsResponse>(
+    query ? `/admin/owner-applications?${query}` : '/admin/owner-applications',
+    { skipGlobalLoader: params.skipGlobalLoader ?? false },
+  );
+  return data;
+}
+
+export async function fetchAdminOwnerApplicationDetailRequest(
+  id: string,
+  options?: { skipGlobalLoader?: boolean },
+): Promise<AdminOwnerApplicationDetailResponse> {
+  const { data } = await apiFetch<AdminOwnerApplicationDetailResponse>(
+    `/admin/owner-applications/${encodeURIComponent(id)}`,
+    { skipGlobalLoader: options?.skipGlobalLoader ?? false },
+  );
+  return data;
+}
+
+export async function approveAdminOwnerApplicationRequest(
+  id: string,
+  version: number,
+): Promise<AdminOwnerApplicationDetailResponse> {
+  const { data } = await apiFetch<AdminOwnerApplicationDetailResponse>(
+    `/admin/owner-applications/${encodeURIComponent(id)}/approve`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ version }),
+    },
+  );
+  return data;
+}
+
+export async function requestChangesAdminOwnerApplicationRequest(
+  id: string,
+  payload: { message: string; fields: OwnerFlaggableField[]; version: number },
+): Promise<AdminOwnerApplicationDetailResponse> {
+  const { data } = await apiFetch<AdminOwnerApplicationDetailResponse>(
+    `/admin/owner-applications/${encodeURIComponent(id)}/request-changes`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+  return data;
+}
+
+export async function rejectAdminOwnerApplicationRequest(
+  id: string,
+  payload: { reason: string; version: number },
+): Promise<AdminOwnerApplicationDetailResponse> {
+  const { data } = await apiFetch<AdminOwnerApplicationDetailResponse>(
+    `/admin/owner-applications/${encodeURIComponent(id)}/reject`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+  return data;
+}
+
+export async function fetchAdminNotificationsRequest(options?: {
+  skipGlobalLoader?: boolean;
+}): Promise<AdminNotificationsResponse> {
+  const { data } = await apiFetch<AdminNotificationsResponse>('/admin/notifications', {
+    skipGlobalLoader: options?.skipGlobalLoader ?? true,
+  });
+  return data;
+}
+
+export async function markAdminNotificationReadRequest(id: string): Promise<void> {
+  await apiFetch(`/admin/notifications/${encodeURIComponent(id)}/read`, {
+    method: 'PATCH',
+    skipGlobalLoader: true,
+  });
+}
+
+export async function markAllAdminNotificationsReadRequest(): Promise<void> {
+  await apiFetch('/admin/notifications/read-all', {
+    method: 'POST',
+  });
 }

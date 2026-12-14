@@ -19,8 +19,8 @@ Organize `frontend/src/app/` using clear route groups:
 - `(public)/` — Landing page, fleet catalog/search, vehicle detail & quote estimator (SEO-friendly SSR/SSG where appropriate).
 - `(auth)/` — Login, registration, password recovery.
 - `(customer)/` — Customer dashboard, bookings, KYC document upload, invoices, reviews.
-- `(staff)/` — Staff daily pickups/returns desk, KYC verification queue, pickup/return inspection forms, vehicle status.
-- `(admin)/` — Analytics dashboard, fleet & category CRUD, branch management, promo codes/add-ons, user/staff management, audit logs.
+- `(owner)/` — Owner application status gate (`/owner/pending`, `/owner/rejected`), fleet & business dashboard (`/owner` for `APPROVED` owners), vehicles & bookings management.
+- `(admin)/` — Admin overview (`/admin`), owner business applications & review drawer (`/admin/owners`, `/admin/owners/[id]`), admin notifications (`/admin/notifications`), platform analytics, fleet oversight, and security controls.
 
 ## Component & State Patterns
 
@@ -32,6 +32,6 @@ Organize `frontend/src/app/` using clear route groups:
 
 ## UX, Security & Accessibility
 
-- Protect `(customer)`, `(staff)`, and `(admin)` routes with role-aware guards and redirect unauthorized users cleanly.
+- Protect `(customer)`, `(owner)`, and `(admin)` routes with role-aware guards and redirect unauthorized users (plus non-approved owners to `/owner/pending` or `/owner/rejected`) cleanly.
 - Never store sensitive tokens in `localStorage` if HTTP-only cookies can be used for refresh tokens; keep access tokens in memory when possible.
 - Ensure responsive layouts across mobile and desktop, clear status badges for booking/KYC/vehicle states, and accessible form labels/keyboard navigation.

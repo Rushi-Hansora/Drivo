@@ -10,7 +10,9 @@ import { requestLogger } from './middleware/requestLogger';
 import { adminRouter } from './modules/admin/admin.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { healthRouter } from './modules/health/health.routes';
+import { mediaRouter } from './modules/media/media.routes';
 import { metricsRouter } from './modules/metrics/metrics.routes';
+import { ownerRouter } from './modules/owner/owner.routes';
 
 export function createApp() {
   const app = express();
@@ -38,6 +40,8 @@ export function createApp() {
   app.use('/api/v1/auth', authRouter);
   app.use(express.json({ limit: '1mb' }));
   app.use('/api/v1/admin', adminRouter);
+  app.use('/api/v1/owner', ownerRouter);
+  app.use('/api/v1/media', mediaRouter);
 
   app.use('/metrics', metricsRouter);
   app.use('/api/v1/health', healthRouter);

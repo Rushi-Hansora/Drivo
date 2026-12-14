@@ -200,7 +200,7 @@ function SecurityContent() {
 
 export default function SecurityPage() {
   return (
-    <RoleGuard allowedRoles={['CUSTOMER', 'STAFF', 'ADMIN']}>
+    <RoleGuard allowedRoles={['CUSTOMER', 'OWNER', 'STAFF', 'ADMIN']}>
       <SecurityContent />
     </RoleGuard>
   );

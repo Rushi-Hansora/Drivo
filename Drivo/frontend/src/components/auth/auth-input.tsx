@@ -44,7 +44,7 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={describedBy}
             className={cn(
-              'drivo-floating-input peer block min-h-[54px] w-full rounded-xl border bg-white px-3.5 pb-2 pt-5 text-sm text-[#101D35] shadow-xs outline-none transition-all duration-150',
+              'drivo-floating-input peer block min-h-[48px] w-full rounded-xl border bg-white px-3.5 pb-1.5 pt-4 text-sm text-[#101D35] shadow-xs outline-none transition-all duration-150',
               'border-[#CBD5E1] hover:border-[#64748B]',
               'focus:border-[#007A74] focus:ring-2 focus:ring-[#00C2B8]/30',
               error && 'border-[#DC2626] hover:border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20',
@@ -57,10 +57,10 @@ export const AuthInput = forwardRef<HTMLInputElement, AuthInputProps>(
           <label
             htmlFor={inputId}
             className={cn(
-              'pointer-events-none absolute left-3.5 top-2 text-[11px] font-semibold tracking-wide text-[#007A74] transition-all duration-150',
+              'pointer-events-none absolute left-3.5 top-1.5 text-[10.5px] font-semibold tracking-wide text-[#007A74] transition-all duration-150',
               'peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:text-[#64748B]',
-              'peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[11px] peer-focus:font-semibold peer-focus:text-[#007A74]',
-              'peer-[:-webkit-autofill]:top-2 peer-[:-webkit-autofill]:translate-y-0 peer-[:-webkit-autofill]:text-[11px] peer-[:-webkit-autofill]:font-semibold',
+              'peer-focus:top-1.5 peer-focus:translate-y-0 peer-focus:text-[10.5px] peer-focus:font-semibold peer-focus:text-[#007A74]',
+              'peer-[:-webkit-autofill]:top-1.5 peer-[:-webkit-autofill]:translate-y-0 peer-[:-webkit-autofill]:text-[10.5px] peer-[:-webkit-autofill]:font-semibold',
               error && 'text-[#DC2626] peer-focus:text-[#DC2626]',
             )}
           >

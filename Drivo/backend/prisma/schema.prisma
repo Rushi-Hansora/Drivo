@@ -9,6 +9,7 @@ datasource db {
 
 enum UserRole {
   CUSTOMER
+  OWNER
   STAFF
   ADMIN
 }
@@ -58,6 +59,31 @@ enum SecurityEventType {
   INVITE_ACCEPTED
   ACCOUNT_SUSPENDED
   ACCOUNT_REACTIVATED
+  OWNER_REGISTERED
+  OWNER_RESUBMITTED
+  OWNER_APPROVED
+  OWNER_CHANGES_REQUESTED
+  OWNER_REJECTED
+}
+
+enum OwnerApprovalStatus {
+  PENDING
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+enum OwnerReviewAction {
+  SUBMITTED
+  RESUBMITTED
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+enum NotificationType {
+  OWNER_PENDING_APPROVAL
+  OWNER_RESUBMITTED
 }
 
 enum KycStatus {
@@ -154,6 +180,10 @@ model User {
   sessions            Session[]
   verificationTokens  VerificationToken[]
   securityEvents      SecurityEvent[]
+  ownerBusiness       OwnerBusiness?       @relation("OwnerBusinessUser")
+  reviewedBusinesses  OwnerBusiness[]      @relation("OwnerReviewedByAdmin")
+  ownerReviewEvents   OwnerReviewEvent[]
+  notifications       Notification[]
 
   @@index([role])
   @@index([status])
@@ -519,4 +549,63 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId])
   @@map("audit_logs")
+}
+
+model OwnerBusiness {
+  id              String              @id @default(uuid()) @db.Uuid
+  userId          String              @unique @map("user_id") @db.Uuid
+  businessName    String              @map("business_name")
+  businessAddress String              @map("business_address")
+  phone           String
+  status          OwnerApprovalStatus @default(PENDING)
+  reviewMessage   String?             @map("review_message")
+  flaggedFields   String[]            @default([]) @map("flagged_fields")
+  submittedAt     DateTime            @default(now()) @map("submitted_at")
+  reviewedById    String?             @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?           @map("reviewed_at")
+  version         Int                 @default(1)
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+
+  user          User               @relation("OwnerBusinessUser", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy    User?              @relation("OwnerReviewedByAdmin", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewEvents  OwnerReviewEvent[]
+  notifications Notification[]
+
+  @@index([status, submittedAt])
+  @@map("owner_businesses")
+}
+
+model OwnerReviewEvent {
+  id         String            @id @default(uuid()) @db.Uuid
+  businessId String            @map("business_id") @db.Uuid
+  actorId    String?           @map("actor_id") @db.Uuid
+  action     OwnerReviewAction
+  message    String?
+  fields     String[]          @default([])
+  createdAt  DateTime          @default(now()) @map("created_at")
+
+  business OwnerBusiness @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  actor    User?         @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt])
+  @@map("owner_review_events")
+}
+
+model Notification {
+  id          String           @id @default(uuid()) @db.Uuid
+  recipientId String           @map("recipient_id") @db.Uuid
+  type        NotificationType
+  title       String
+  body        String
+  businessId  String?          @map("business_id") @db.Uuid
+  readAt      DateTime?        @map("read_at")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  recipient User           @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  business  OwnerBusiness? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([businessId])
+  @@map("notifications")
 }

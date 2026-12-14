@@ -2,8 +2,8 @@
 
 **Project:** Drivo – Car Rental Management System  
 **Repository Root:** `Drivo/` (inside `sem-8-project`)  
-**Current Phase:** Feature 1 — JWT & Session Authentication Complete (Phases A, B, and C)  
-**Last Updated:** 2026-12-10  
+**Current Phase:** Owner Business Registration, Verification & Admin Approval Workflow Complete  
+**Last Updated:** 2026-12-14  
 
 ---
 
@@ -25,8 +25,8 @@ This specification documents all functionality implemented in **Drivo** from pro
 
 ### 2.1 Antigravity Workspace Rules (`.agents/rules/`)
 - `project-rules.md` (`always_on`): Enforces pre-work verification of `.agents/rules/`, `docs/prompt.md`, `docs/project-requirements.md`, and `docs/development-plan.md`; enforces free/student-friendly tooling, secret hygiene, and keeping both `docs/prompt.md` and `docs/drivo-implementation-specification.pdf` updated after changes.
-- `backend-architecture.md`: Defines modular monolith layering (`routes → controller → service → Prisma`), Zod validation, RBAC rules, transactional booking concurrency (`SELECT ... FOR UPDATE`), and Stripe webhook idempotency.
-- `frontend-architecture.md`: Defines Next.js App Router route groups (`(public)`, `(auth)`, `(customer)`, `(staff)`, `(admin)`), Tailwind + `shadcn/ui`, TanStack Query, React Hook Form + Zod, and role guards.
+- `backend-architecture.md`: Defines modular monolith layering (`routes → controller → service → Prisma`), Zod validation, RBAC rules (`CUSTOMER`, `OWNER`, `ADMIN`, plus `requireApprovedOwner` guard), transactional booking concurrency (`SELECT ... FOR UPDATE`), and Stripe webhook idempotency.
+- `frontend-architecture.md`: Defines Next.js App Router route groups (`(public)`, `(auth)`, `(customer)`, `(owner)`, `(admin)`), Tailwind + `shadcn/ui`, TanStack Query, React Hook Form + Zod, and role/approval guards.
 - `devops-and-quality.md`: Defines Docker Compose usage, the 3 observability pillars, migration hygiene, testing expectations, and GitHub Actions CI checks.
 
 ### 2.2 Core Project Documentation (`docs/`)
@@ -47,12 +47,15 @@ This specification documents all functionality implemented in **Drivo** from pro
 - **Healthcheck:** `pg_isready -U ${POSTGRES_USER:-drivo} -d ${POSTGRES_DB:-drivo_db}` every `5s`
 
 ### 3.2 Prisma Schema (`backend/prisma/schema.prisma`)
-- **Migration Applied:** `20261210094414_init`, `20261211070210_auth_sessions`
-- **17 Enums & 19 Models Implemented:** (extended with `UserStatus`, `RefreshTokenStatus`, `VerificationPurpose`, `SessionRevokeReason`, `SecurityEventType` and models `Session`, `RefreshToken`, `VerificationToken`, `SecurityEvent`)
+- **Migration Applied:** `20261210094414_init`, `20261211070210_auth_sessions`, `20261214150152_owner_approval_flow`
+- **20 Enums & 22 Models Implemented:** (extended with `OWNER` in `UserRole`, `OwnerApprovalStatus`, `OwnerReviewAction`, `NotificationType`, owner review `SecurityEventType` values, and models `OwnerBusiness`, `OwnerReviewEvent`, `Notification`)
 
 | Model (Table) | Purpose & Key Fields |
 | :--- | :--- |
-| `User` (`users`) | Platform accounts (`CUSTOMER`, `STAFF`, `ADMIN`), optional `branchId` for staff, `isActive` |
+| `User` (`users`) | Platform accounts (`CUSTOMER`, `OWNER`, `ADMIN`, plus legacy `STAFF`), optional `branchId`, `isActive` |
+| `OwnerBusiness` (`owner_businesses`) | Fleet owner business profile (`businessName`, `businessAddress`, `phone`, `status`, `reviewMessage`, `flaggedFields`, `version`, `reviewedById`) |
+| `OwnerReviewEvent` (`owner_review_events`) | Immutable timeline of owner submissions, change requests, resubmissions, approvals, and rejections |
+| `Notification` (`notifications`) | In-app Admin notifications (`OWNER_PENDING_APPROVAL`, `OWNER_RESUBMITTED`) with read tracking |
 | `CustomerProfile` (`customer_profiles`) | 1:1 KYC details (`licenseNumber`, `licenseExpiry`, front/back URLs, `kycStatus`, `verifiedById`) |
 | `Branch` (`branches`) | Rental branch locations, operating hours, contact info (`@@unique([name, city])`) |
 | `VehicleCategory` (`vehicle_categories`) | Vehicle classes with `baseDailyRate` and `depositAmount` |
@@ -121,26 +124,39 @@ This specification documents all functionality implemented in **Drivo** from pro
 | `POST /api/v1/auth/change-password` | Change password & revoke other sessions (`requireAuth`) | `200` or `401` |
 | `POST /api/v1/admin/staff/invite` | Invite `STAFF` member (`ADMIN` + `requireRecentAuth`) | `201` `{ user }` or `409 CONFLICT` |
 | `PATCH /api/v1/admin/users/:id/status` | Suspend/reactivate user (`ADMIN` + `requireRecentAuth`) | `200` `{ user }` or `403` on self |
+| `POST /api/v1/auth/register-owner` | Owner + `OwnerBusiness` (`PENDING`) registration + verification email | `202` uniform body (`400` on validation/role injection) |
+| `GET /api/v1/owner/business` | Get authenticated owner's business profile & approval status (`OWNER`) | `200` `{ success: true, data }` |
+| `PATCH /api/v1/owner/business` | Resubmit updated business fields (`CHANGES_REQUESTED` -> `PENDING`) + notifies Admins | `200` `{ success: true, data }`, `409` if wrong state |
+| `GET /api/v1/admin/owner-applications` | Filterable/paginated Owner applications queue + status counts (`ADMIN`) | `200` `{ success: true, data }` |
+| `GET /api/v1/admin/owner-applications/:id` | Detailed owner application + review timeline (`ADMIN`) | `200` `{ success: true, data }` |
+| `POST /api/v1/admin/owner-applications/:id/approve` | Approve `PENDING` owner (`version`-locked) + email notice (`ADMIN`) | `200` `{ success: true, data }`, `409` conflict |
+| `POST /api/v1/admin/owner-applications/:id/request-changes` | Flag specific fields + feedback message (`PENDING` -> `CHANGES_REQUESTED`) (`ADMIN`) | `200` `{ success: true, data }`, `409` conflict |
+| `POST /api/v1/admin/owner-applications/:id/reject` | Reject `PENDING` owner + reason + email (`ADMIN`) | `200` `{ success: true, data }`, `409` conflict |
+| `GET /api/v1/admin/notifications` | Admin notifications list + `unreadCount` (`ADMIN`) | `200` `{ success: true, data }` |
+| `PATCH /api/v1/admin/notifications/:id/read` | Mark single notification read (`ADMIN`) | `200` `{ success: true, data }` |
+| `POST /api/v1/admin/notifications/read-all` | Mark all notifications read (`ADMIN`) | `200` `{ success: true, data }` |
+| `GET /api/v1/media/config` | Non-secret Cloudinary status, max size & allowed formats | `200` `{ configured, cloudName, uploadFolder, ... }` |
+| `POST /api/v1/media/sign-upload` | RBAC-scoped signed Cloudinary upload parameters (`requireAuth`) | `200` `{ signature, timestamp, uploadUrl, ... }`, `403`/`503` |
+| `DELETE /api/v1/media` | Delete owned/permitted Cloudinary image asset (`requireAuth`) | `200` `{ publicId, result }`, `400`/`403`/`503` |
 
 ---
 
 ## 5. Frontend Web Foundation (`frontend/`)
 
 ### 5.1 App Router & UI Architecture
-- **Framework:** Next.js 15 App Router (`output: 'standalone'`), React 19, TypeScript (`strict: true`), Tailwind CSS v4, `shadcn/ui` (`new-york` style), `lucide-react`, `react-hook-form`, `zod`, `@hookform/resolvers`.
+- **Framework:** Next.js 15 App Router (`output: 'standalone'`), React 19, TypeScript (`strict: true`), Tailwind CSS v4, `shadcn/ui` (`new-york` style), `lucide-react`, `framer-motion` (with global `<MotionConfig reducedMotion="user">` respecting accessibility), `react-hook-form`, `zod`, `@hookform/resolvers`.
 - **Brand Color Palette & Typography (`src/app/globals.css`, `src/app/layout.tsx`, `.agents/rules/frontend-architecture.md`):** `#101D35` (Deep Navy), `#00C2B8` (Drivo Teal), `#007A74` (Dark Teal links/focus), `#F8FAFC` (Ice Slate background), `#64748B` (Cool Slate muted text), `#DC2626` (Error), `#15803D` (Success), paired with `Plus Jakarta Sans` headings and `Inter` body text via `next/font/google`.
-- **Same-Origin Proxy & Production CSP (`frontend/next.config.ts`):** `rewrites()` forwards `/api/:path*` to `BACKEND_INTERNAL_URL` so `SameSite=Strict` refresh cookies work natively; production `headers()` enforces a baseline Content Security Policy (`frame-ancestors 'none'`, `object-src 'none'`).
+- **Same-Origin Proxy & Production CSP (`frontend/next.config.ts`):** `rewrites()` forwards `/api/:path*` to `BACKEND_INTERNAL_URL` so `SameSite=Strict` refresh cookies work natively; `images.remotePatterns` permits `res.cloudinary.com`; production `headers()` enforces a baseline Content Security Policy (`connect-src 'self' https://api.cloudinary.com https://res.cloudinary.com`, `frame-ancestors 'none'`, `object-src 'none'`).
 - **Route Groups & Pages:**
-  - `src/app/layout.tsx`: Root layout wrapped in `AuthProvider`, `NetworkProgressBar`, global `GlobalLoadingOverlay`, global `Navbar`, Google Fonts (`Inter` + `Plus Jakarta Sans`), and Drivo logo favicon (`public/drivo-logo.jpg`).
+  - `src/app/layout.tsx`: Root layout wrapped in `AuthProvider`, `NetworkProgressBar`, global `GlobalLoadingOverlay`, global `Navbar`, Google Fonts (`Inter` + `Plus Jakarta Sans`), and Drivo SVG favicon (`public/drivo-icon.svg`, with `public/drivo-logo-horizontal.svg` in `Navbar`/`AuthHeader` and `public/drivo-logo-primary.svg` on Home hero).
   - `src/app/loading.tsx`: Global Next.js App Router route-transition fallback rendering full-screen `<DrivoLoader />`.
   - `src/app/(public)/page.tsx`: Public landing page displaying Drivo overview, brand logo, and live health widget, plus `/terms` and `/privacy` policy pages.
-  - `src/app/(auth)/`: Shared split layout (`(auth)/layout.tsx` -> `AuthLayout` -> `AuthSlider` + `RoleToggle` with 600ms `translateX()` Customer/Owner slide on desktop, stacked banner below `1024px`, URL `?as=customer|owner` sync, and preloaded `customer.jpg`/`owner.jpg`/`security.jpg`), floating-label React Hook Form + Zod `login` and `signup` (Customer registration + 2-step Owner application with preserved step state, live `PasswordStrength`, and `Check your email` handoff; `/register` redirects cleanly to `/signup`), security-view `forgot-password`, `reset-password` (hash extraction, live checklist, invalid/expired CTA, auto-redirect), `verify-email` (`verifying`, `success`, `expired`, `invalid` + 60s resend cooldown), `accept-invite`, `session-expired`, and `unauthorized`.
-  - `src/app/(owner)/`: Fleet Owner placeholder portal (`/owner`) and application status pages (`/owner/pending`, `/owner/rejected`).
-  - `src/app/(customer)/`: `customer` dashboard + `account/security` (change password, active session list/revoke, sign out all devices).
-  - `src/app/(staff)/staff/page.tsx`: Staff operations placeholder dashboard.
-  - `src/app/(admin)/admin/page.tsx`: Admin console with Staff Invite & User Status management.
-- **Auth Store & API Client (`src/lib/auth/auth-store.tsx`, `src/lib/api/client.ts`):** In-memory access token only, single-flight `navigator.locks` refresh, silent restore on startup, `BroadcastChannel('drivo-auth')` cross-tab logout, `X-Requested-With: drivo`, `401 TOKEN_EXPIRED` single retry, `401 SESSION_REVOKED` & `403 REAUTH_REQUIRED` redirects, and active-request pub/sub (`subscribeGlobalLoading`, `skipGlobalLoader`) driving `<GlobalLoadingOverlay />`.
-- **UI Primitives & Auth Components (`src/components/ui/`, `src/components/auth/`):** `Button`, `Card`, `Badge`, `Input`, `Label`, `Alert`, `DrivoLoader`, `GlobalLoadingOverlay`, `NetworkProgressBar` (`src/lib/network/network-progress.ts` binding progress bar speed/percentage to `navigator.connection`, `PerformanceResourceTiming`, and `apiFetch` streamed bytes), `AuthSlider`, `AuthLayout`, `RoleToggle`, `AuthInput` (Google-style floating label + autofill support), `PasswordInput` (eye toggle + Caps Lock detection), `PasswordStrength` (5-rule checklist + meter), `PrimaryButton`, `FormError`, `AuthLoader`, `AuthToast`, `AuthHeader`, `AuthFooter`, watermark-free 4:5 auth artwork (`public/auth/{customer,owner,security}.jpg`), `auth-api.ts` (real endpoints + typed mocks), `auth-validation.ts`, and `RoleGuard`.
+  - `src/app/(auth)/`: Centered rounded split card (`max-w-[940px]`, `lg:h-[min(640px,calc(100dvh-5.5rem))]`) over a live-animated 4-color brand gradient backdrop, featuring internal form-pane scrolling (`.drivo-scroll`), inset rounded artwork framing, directional Framer Motion entrances + 600ms `translateX()` Customer/Owner slide on desktop, stacked banner below `1024px`, URL `?as=customer|owner` sync, preloaded `customer.jpg`/`owner.jpg`/`security.jpg`, plus borderless unified pages: `login` (`Customer`, `Owner`, `Admin` dev login), `signup`, `/register` redirect, `forgot-password`, `reset-password`, `verify-email`, `session-expired`, and `unauthorized`.
+  - `src/app/(owner)/`: Owner approval gate & portal: `/owner/pending` (non-closable status dialog showing 3-step `PENDING` progress + `CHANGES_REQUESTED` highlighted-field resubmission form + first-visit `APPROVED` confirmation using `/illustrations/{review-pending,changes-requested,approved}.svg`), `/owner/rejected` (`/illustrations/not-approved.svg` with reason), and `/owner` (flat operational workspace for `APPROVED` owners).
+  - `src/app/(customer)/`: `customer` sample dashboard (KPI grid, interactive quick fleet preview, live email-verification status/resend, and security link) + `account/security` (change password, active session list/revoke, sign out all devices).
+  - `src/app/(admin)/`: Admin console featuring `/admin` live platform overview & user status controls, `/admin/owners` filterable owner applications table, `/admin/owners/[id]` detailed owner review with Approve / Request Changes / Reject actions + review timeline, and `/admin/notifications` live notification feed backed by 30s unread badge polling in `Navbar`.
+- **Auth Store & API Client (`src/lib/auth/auth-store.tsx`, `src/lib/auth/auth-session.ts`, `src/lib/auth/redirect.ts`, `src/lib/api/client.ts`):** In-memory access token only, React Strict Mode single-flight `navigator.locks` + `initialRestorePromise` silent restore on startup, cross-origin/same-origin cookie credentials (`credentials: 'include'`), `BroadcastChannel('drivo-auth')` cross-tab logout, role-validated post-login redirect (`resolvePostLoginRedirect`, `isPathAllowedForRole`), `X-Requested-With: drivo`, `401 TOKEN_EXPIRED` single retry, `401 SESSION_REVOKED` -> `/session-expired`, `403 REAUTH_REQUIRED` redirect, unauthorized -> `/unauthorized` via `RoleGuard`, and active-request pub/sub (`subscribeGlobalLoading`, `skipGlobalLoader`) + byte stream telemetry driving `<GlobalLoadingOverlay />` and `<NetworkProgressBar />`.
+- **UI Primitives & Auth Components (`src/components/ui/`, `src/components/auth/`):** `Button`, `Card`, `Badge`, `Input`, `Label`, `Alert`, `DrivoLoader`, `GlobalLoadingOverlay`, `NetworkProgressBar` (`src/lib/network/network-progress.ts` binding progress bar speed/percentage to `navigator.connection`, `PerformanceResourceTiming`, and `apiFetch` streamed bytes), `CloudinaryImageUpload` (`src/lib/media/cloudinary.ts` signed direct upload + live progress + `getOptimizedCloudinaryUrl`), `AuthSlider`, `AuthLayout`, `RoleToggle`, `AuthInput` (Google-style floating label + autofill support), `PasswordInput` (eye toggle + Caps Lock detection), `PasswordStrength` (5-rule checklist + meter), `PrimaryButton`, `FormError`, `AuthLoader`, `AuthToast`, `AuthHeader`, `AuthFooter`, watermark-free 4:5 auth artwork (`public/auth/{customer,owner,security}.jpg`), `auth-api.ts` (real endpoints + typed mocks), `auth-validation.ts`, and `RoleGuard`.
 - **Server-Side OpenTelemetry (`src/instrumentation.ts`):** Registers `@vercel/otel` (`drivo-frontend`) when `OTEL_ENABLED=true`.
 
 ---
@@ -187,7 +203,7 @@ Defined in `infrastructure/docker-compose.yml` and `infrastructure/observability
 
 ## 8. Verification Status (Current Build)
 
-- **Backend Automated Tests:** `29/29` tests passing (`backend/tests/health.test.ts` `8/8` + `backend/tests/auth.core.test.ts` `14/14` + `backend/tests/auth.flows.test.ts` `7/7` against real PostgreSQL `drivo_test_db`).
-- **Backend Quality Gates:** `format:check`, `typecheck`, `lint`, and `tsc` build all passing.
-- **Frontend Quality Gates:** `tsc --noEmit`, `eslint`, and `next build` all passing.
-- **Live Integration Verified:** Docker `drivo-postgres` healthy (`localhost:5433`), `drivo-mailpit` live (`localhost:8025`), backend live (`localhost:5000`), frontend live (`localhost:3000`).
+- **Backend Automated Tests:** `39/39` tests passing across 5 suites (`tests/health.test.ts` `8/8`, `tests/auth.core.test.ts` `14/14`, `tests/auth.flows.test.ts` `7/7`, `tests/media.test.ts` `4/4`, `tests/owner-approval.test.ts` `6/6` against real PostgreSQL `drivo_test_db`).
+- **Backend Quality Gates:** `prettier --write` / formatting, `tsc --noEmit`, `eslint`, and `npm run build` (`tsc -p tsconfig.build.json`) all passing.
+- **Frontend Quality Gates:** `tsc --noEmit`, `eslint`, and `next build` (`22` App Router static/dynamic routes compiled cleanly) all passing.
+- **Live Integration Verified:** Docker PostgreSQL (`localhost:5433`), Docker Mailpit (`localhost:8025`), live backend (`localhost:5000`), and live frontend (`localhost:3001`) returning HTTP `200` across `/`, `/login`, `/signup`, `/owner`, `/owner/pending`, `/owner/rejected`, `/admin`, `/admin/owners`, `/admin/notifications`, `/unauthorized`, all 5 `/illustrations/*.svg` + `/drivo-logo-horizontal.png`, and live API checks (`/api/v1/health`, `/api/v1/auth/dev-login` for `CUSTOMER`/`OWNER`/`ADMIN`, `/api/v1/owner/business`, `/api/v1/admin/owner-applications`, `/api/v1/admin/notifications`).

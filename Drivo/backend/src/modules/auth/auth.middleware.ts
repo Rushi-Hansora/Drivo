@@ -116,3 +116,41 @@ export function requireVerifiedEmail(req: Request, _res: Response, next: NextFun
 
   next();
 }
+
+export async function requireApprovedOwner(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.auth) {
+      next(new AppError('Authentication required', 401, 'AUTH_REQUIRED'));
+      return;
+    }
+
+    if (req.auth.role !== 'OWNER') {
+      next(new AppError('Insufficient permissions', 403, 'FORBIDDEN'));
+      return;
+    }
+
+    const business = await prisma.ownerBusiness.findUnique({
+      where: { userId: req.auth.userId },
+      select: { id: true, status: true },
+    });
+
+    if (!business || business.status !== 'APPROVED') {
+      next(
+        new AppError(
+          'Your business application must be approved by an administrator before accessing this feature.',
+          403,
+          'OWNER_NOT_APPROVED',
+        ),
+      );
+      return;
+    }
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
