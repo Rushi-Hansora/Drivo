@@ -4,7 +4,8 @@ import { Bell, Building2, LogOut, Shield, UserCheck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { DrivoMark } from '@/components/brand/DrivoMark';
 import { Button } from '@/components/ui/button';
 import { fetchAdminNotificationsRequest } from '@/lib/auth/auth-api';
 import { useAuth } from '@/lib/auth/auth-store';
@@ -15,8 +16,31 @@ export function Navbar() {
   const pathname = usePathname();
   const { user, isInitializing, logout } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
+  const isLanding = pathname === '/';
   const isAdmin = user?.role === 'ADMIN';
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setScrolled(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+        }
+      },
+      { threshold: 0 },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -55,21 +79,41 @@ export function Navbar() {
   }, [isAdmin, pathname]);
 
   return (
-    <header className="border-b border-[#E2E8F0] bg-white">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-        <Link
-          href="/"
-          className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007A74]"
-        >
-          <Image
-            src="/drivo-logo-horizontal.svg"
-            alt="Drivo — Your Journey, Your Ride."
-            width={125}
-            height={32}
-            priority
-            className="h-7 w-auto sm:h-8"
-          />
-        </Link>
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[60] focus:rounded-full focus:bg-[#00C2B8] focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#101D35] focus:outline-none focus:ring-2 focus:ring-[#007A74]"
+      >
+        Skip to content
+      </a>
+      <div
+        ref={sentinelRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 h-2 w-px"
+      />
+      <header
+        data-scrolled={scrolled ? 'true' : undefined}
+        className="drivo-header sticky top-0 z-50 bg-white/95 backdrop-blur-sm"
+      >
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+          <Link
+            href="/"
+            aria-label="Drivo home"
+            className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007A74]"
+          >
+            {isLanding ? (
+              <DrivoMark className="h-7 w-7 sm:h-8 sm:w-8" title="Drivo" />
+            ) : (
+              <Image
+                src="/drivo-logo-horizontal.svg"
+                alt="Drivo — Your Journey, Your Ride."
+                width={125}
+                height={32}
+                priority
+                className="h-7 w-auto sm:h-8"
+              />
+            )}
+          </Link>
 
         <nav className="flex items-center gap-1 text-sm sm:gap-2" aria-label="Primary navigation">
           {isInitializing ? (
@@ -169,6 +213,7 @@ export function Navbar() {
           )}
         </nav>
       </div>
-    </header>
+      </header>
+    </>
   );
 }

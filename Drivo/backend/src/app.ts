@@ -13,6 +13,7 @@ import { healthRouter } from './modules/health/health.routes';
 import { mediaRouter } from './modules/media/media.routes';
 import { metricsRouter } from './modules/metrics/metrics.routes';
 import { ownerRouter } from './modules/owner/owner.routes';
+import { publicRouter } from './modules/public/public.routes';
 
 export function createApp() {
   const app = express();
@@ -38,6 +39,7 @@ export function createApp() {
   app.use(metricsMiddleware);
   app.use(requestLogger);
   app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/public', publicRouter);
   app.use(express.json({ limit: '1mb' }));
   app.use('/api/v1/admin', adminRouter);
   app.use('/api/v1/owner', ownerRouter);

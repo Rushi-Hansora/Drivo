@@ -41,20 +41,27 @@
   --ring: #00C2B8;
   --radius: 0.625rem;
   --drivo-navy: #101D35;
+  --drivo-navy-deep: #0A1224;
   --drivo-teal: #00C2B8;
   --drivo-teal-dark: #007A74;
+  --drivo-cloud: #F8FAFC;
+  --drivo-slate: #64748B;
+  --drivo-surface: #FFFFFF;
+  --drivo-border: #E2E8F0;
   --drivo-error: #DC2626;
   --drivo-success: #15803D;
   --drivo-primary: #101D35;
   --drivo-accent: #00C2B8;
   --drivo-window: #101D35;
   --drivo-loader-bg: rgb(248 250 252 / 0.88);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-io: cubic-bezier(.65, 0, .35, 1);
 }
 
 html,
 body {
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -107,4 +114,324 @@ input.drivo-floating-input:-webkit-autofill:focus {
 
 .drivo-scroll::-webkit-scrollbar-thumb:hover {
   background-color: rgba(16, 29, 53, 0.45);
+}
+
+/* ============================================================================
+   Drivo Landing Page Motion & Layout Tokens
+   ============================================================================ */
+.drivo-landing {
+  font-family: var(--font-manrope), 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+
+.drivo-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sticky header scrolled state */
+.drivo-header {
+  border-bottom: 1px solid transparent;
+  transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+
+.drivo-header[data-scrolled='true'] {
+  border-bottom-color: var(--drivo-border);
+  box-shadow: 0 6px 20px -12px rgb(16 29 53 / 0.16);
+}
+
+/* Hero intro keyframes (base state is final visible state; fill-mode: both hides until delay) */
+@keyframes drivoDrawStroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes drivoFadeOutStroke {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes drivoFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes drivoMarkSlideLeft {
+  from {
+    transform: translateX(181px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes drivoLetterRise {
+  from {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drivoMaskLineUp {
+  from {
+    opacity: 0;
+    transform: translateY(108%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drivoFadeUp12 {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drivoFadeUp34 {
+  from {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drivoRouteDotTravel {
+  from {
+    opacity: 1;
+    offset-distance: 0%;
+  }
+  to {
+    opacity: 1;
+    offset-distance: 100%;
+  }
+}
+
+@keyframes drivoPinRipple {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.35);
+  }
+}
+
+@keyframes drivoLiveDot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+}
+
+.drivo-live-dot {
+  animation: drivoLiveDot 2.2s ease-in-out infinite;
+}
+
+.drivo-hero .drivo-lockup-stroke {
+  stroke-dasharray: 1;
+  animation:
+    drivoDrawStroke 700ms var(--ease-io) 100ms both,
+    drivoFadeOutStroke 300ms var(--ease-out) 760ms both;
+}
+
+.drivo-hero .drivo-lockup-fill {
+  animation: drivoFadeIn 340ms var(--ease-out) 560ms both;
+}
+
+.drivo-hero .drivo-lockup-mark {
+  animation: drivoMarkSlideLeft 800ms var(--ease-out) 700ms both;
+}
+
+.drivo-hero .drivo-lockup-letter {
+  animation: drivoLetterRise 700ms var(--ease-out) calc(700ms + var(--i, 0) * 50ms) both;
+}
+
+.drivo-hero .drivo-slogan-line-1 {
+  animation: drivoMaskLineUp 800ms var(--ease-out) 1200ms both;
+}
+
+.drivo-hero .drivo-slogan-line-2 {
+  animation: drivoMaskLineUp 800ms var(--ease-out) 1320ms both;
+}
+
+.drivo-hero .drivo-hero-subcopy {
+  animation: drivoFadeUp12 600ms var(--ease-out) 1600ms both;
+}
+
+.drivo-hero .drivo-hero-search {
+  animation: drivoFadeUp34 750ms var(--ease-out) 1750ms both;
+}
+
+.drivo-hero .drivo-hero-trust {
+  animation: drivoFadeIn 520ms var(--ease-out) calc(2100ms + var(--i, 0) * 80ms) both;
+}
+
+.drivo-hero .drivo-route-path {
+  stroke-dasharray: 1;
+  animation: drivoDrawStroke 1500ms var(--ease-io) 1400ms both;
+}
+
+.drivo-hero .drivo-route-dot {
+  offset-rotate: 0deg;
+  animation: drivoRouteDotTravel 1500ms var(--ease-io) 1400ms both;
+}
+
+.drivo-hero .drivo-route-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: drivoPinRipple 1000ms var(--ease-out) 2950ms both;
+}
+
+html[data-intro='done'] .drivo-hero * {
+  animation: none !important;
+}
+
+/* Section reveals (.is-in toggled once by RevealRoot) */
+[data-reveal] .drivo-reveal-heading {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 850ms var(--ease-out),
+    transform 850ms var(--ease-out);
+}
+
+[data-reveal].is-in .drivo-reveal-heading {
+  opacity: 1;
+  transform: none;
+}
+
+/* Popular cars art slide + wheel rotation */
+[data-reveal] .drivo-car-art {
+  opacity: 0;
+  transform: translateX(-110%);
+  transition:
+    opacity 600ms var(--ease-out) calc(var(--i, 0) * 110ms),
+    transform 1100ms var(--ease-out) calc(var(--i, 0) * 110ms);
+}
+
+[data-reveal].is-in .drivo-car-art {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+[data-reveal] .drivo-car-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(-780deg);
+  transition: transform 1100ms var(--ease-out) calc(var(--i, 0) * 110ms);
+}
+
+[data-reveal].is-in .drivo-car-wheel {
+  transform: rotate(0deg);
+}
+
+[data-reveal] .drivo-car-copy {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 600ms var(--ease-out) calc(var(--i, 0) * 110ms + 500ms),
+    transform 600ms var(--ease-out) calc(var(--i, 0) * 110ms + 500ms);
+}
+
+[data-reveal].is-in .drivo-car-copy {
+  opacity: 1;
+  transform: none;
+}
+
+/* Why Drivo: top rule draws left to right, then row copy fades in */
+[data-reveal] .drivo-why-rule {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 900ms var(--ease-io) calc(var(--i, 0) * 150ms);
+}
+
+[data-reveal].is-in .drivo-why-rule {
+  transform: scaleX(1);
+}
+
+[data-reveal] .drivo-why-copy {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 620ms var(--ease-out) calc(var(--i, 0) * 150ms + 380ms),
+    transform 620ms var(--ease-out) calc(var(--i, 0) * 150ms + 380ms);
+}
+
+[data-reveal].is-in .drivo-why-copy {
+  opacity: 1;
+  transform: none;
+}
+
+/* Owner CTA clip-path wipe from left */
+[data-reveal] .drivo-cta-panel {
+  clip-path: inset(0 100% 0 0 round 32px);
+  transition: clip-path 1100ms var(--ease-io);
+}
+
+[data-reveal].is-in .drivo-cta-panel {
+  clip-path: inset(0 0 0 0 round 32px);
+}
+
+[data-reveal] .drivo-cta-inner {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 650ms var(--ease-out) 420ms,
+    transform 650ms var(--ease-out) 420ms;
+}
+
+[data-reveal].is-in .drivo-cta-inner {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drivo-hero *,
+  .drivo-live-dot {
+    animation: none !important;
+  }
+
+  [data-reveal] .drivo-reveal-heading,
+  [data-reveal] .drivo-car-art,
+  [data-reveal] .drivo-car-wheel,
+  [data-reveal] .drivo-car-copy,
+  [data-reveal] .drivo-why-rule,
+  [data-reveal] .drivo-why-copy,
+  [data-reveal] .drivo-cta-panel,
+  [data-reveal] .drivo-cta-inner {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
 }
