@@ -36,6 +36,7 @@ async function callRefreshEndpoint(): Promise<AuthTokenResponse> {
     skipAuth: true,
     skipAuthRetry: true,
     suppressAuthRedirect: true,
+    skipGlobalLoader: true,
   });
   return data;
 }
