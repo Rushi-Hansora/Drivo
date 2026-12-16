@@ -10,11 +10,15 @@ venv/
 .env.local
 .env.*.local
 
-# Build outputs
+# Build & test outputs
 dist/
 build/
 .next/
+.next-pw/
 out/
+*.tsbuildinfo
+test-results/
+playwright-report/
 
 # IDE & OS
 .vscode/

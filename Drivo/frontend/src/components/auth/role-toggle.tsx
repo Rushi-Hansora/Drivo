@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import { Building2, Car } from 'lucide-react';
 import { type KeyboardEvent, useRef } from 'react';
 import { cn } from '@/lib/utils';
@@ -69,6 +68,13 @@ export function RoleToggle({ value, onChange, disabled = false, className }: Rol
         aria-label="Select account portal view"
         className="relative grid grid-cols-2 rounded-xl border border-[#CBD5E1] bg-[#E2E8F0]/60 p-1"
       >
+        <span
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#00C2B8] shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+            value === 'owner' ? 'translate-x-full' : 'translate-x-0',
+          )}
+        />
         {OPTIONS.map((option, index) => {
           const isSelected = value === option.id;
           const Icon = option.Icon;
@@ -93,14 +99,6 @@ export function RoleToggle({ value, onChange, disabled = false, className }: Rol
                 isSelected ? 'text-[#101D35]' : 'text-[#64748B] hover:text-[#101D35]',
               )}
             >
-              {isSelected && (
-                <motion.span
-                  layoutId="drivo-auth-role-pill"
-                  aria-hidden="true"
-                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                  className="absolute inset-0 rounded-lg bg-[#00C2B8] shadow-xs"
-                />
-              )}
               <span className="relative z-10 inline-flex items-center gap-2">
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{option.label}</span>

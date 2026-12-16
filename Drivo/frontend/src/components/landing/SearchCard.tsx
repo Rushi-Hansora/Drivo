@@ -1,6 +1,5 @@
 'use client';
 
-import { Calendar, MapPin, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { LANDING_CONTENT } from '@/lib/content';
@@ -15,6 +14,7 @@ export function SearchCard() {
   const [city, setCity] = useState('');
   const [pickup, setPickup] = useState('');
   const [dropoff, setDropoff] = useState('');
+  const [note, setNote] = useState('');
 
   useEffect(() => {
     const start = new Date();
@@ -30,6 +30,21 @@ export function SearchCard() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setNote('');
+
+    if (pickup && dropoff) {
+      const fromDate = new Date(pickup);
+      const toDate = new Date(dropoff);
+      if (
+        !Number.isNaN(fromDate.getTime()) &&
+        !Number.isNaN(toDate.getTime()) &&
+        toDate.getTime() <= fromDate.getTime()
+      ) {
+        setNote('Return must be after pick-up.');
+        return;
+      }
+    }
+
     const params = new URLSearchParams();
     const trimmedCity = city.trim();
     if (trimmedCity) {
@@ -49,75 +64,97 @@ export function SearchCard() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="drivo-hero-search mt-8 rounded-2xl border border-white/15 bg-white p-4 text-[#101D35] shadow-xl sm:p-5"
-      aria-label="Search rental cars"
-    >
-      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_auto] lg:items-end">
-        <div className="space-y-1.5">
+    <div className="drivo-hero-search mx-auto mt-9 w-full max-w-[880px]">
+      <form
+        action="/cars"
+        method="get"
+        onSubmit={handleSubmit}
+        className="rounded-[24px] border border-white/15 bg-white p-3 text-left text-[#101D35] shadow-[0_24px_56px_-22px_rgba(3,9,24,0.65)] sm:rounded-[28px] sm:p-3"
+        aria-label="Search rental cars"
+      >
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-[1.1fr_1fr_1fr_auto] lg:items-stretch">
           <label
             htmlFor="hero-search-city"
-            className="flex items-center gap-1.5 text-sm font-semibold text-[#101D35]"
+            className="flex flex-col rounded-[14px] border border-transparent px-3.5 py-2 transition-colors focus-within:border-[#00C2B8]/50 focus-within:bg-[#F8FAFC] hover:bg-[#F8FAFC]/80"
           >
-            <MapPin className="h-4 w-4 text-[#007A74]" strokeWidth={1.75} aria-hidden="true" />
-            {LANDING_CONTENT.hero.cityLabel}
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+              {LANDING_CONTENT.hero.cityLabel}
+            </span>
+            <input
+              id="hero-search-city"
+              name="city"
+              type="text"
+              list="drivo-cities"
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+                if (note) setNote('');
+              }}
+              placeholder={LANDING_CONTENT.hero.cityPlaceholder}
+              className="mt-0.5 w-full bg-transparent text-[15px] font-semibold text-[#101D35] placeholder:font-normal placeholder:text-[#64748B] focus:outline-none"
+            />
           </label>
-          <input
-            id="hero-search-city"
-            name="city"
-            type="text"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder={LANDING_CONTENT.hero.cityPlaceholder}
-            className="h-[46px] w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 text-[15px] font-medium text-[#101D35] placeholder:text-[#64748B] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#007A74] focus-visible:ring-offset-[3px]"
-          />
-        </div>
 
-        <div className="space-y-1.5">
           <label
             htmlFor="hero-search-from"
-            className="flex items-center gap-1.5 text-sm font-semibold text-[#101D35]"
+            className="flex flex-col rounded-[14px] border border-transparent px-3.5 py-2 transition-colors focus-within:border-[#00C2B8]/50 focus-within:bg-[#F8FAFC] hover:bg-[#F8FAFC]/80 lg:border-l lg:border-l-[#E2E8F0] lg:rounded-l-none"
           >
-            <Calendar className="h-4 w-4 text-[#007A74]" strokeWidth={1.75} aria-hidden="true" />
-            {LANDING_CONTENT.hero.pickupLabel}
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+              {LANDING_CONTENT.hero.pickupLabel}
+            </span>
+            <input
+              id="hero-search-from"
+              name="from"
+              type="datetime-local"
+              value={pickup}
+              onChange={(e) => {
+                setPickup(e.target.value);
+                if (note) setNote('');
+              }}
+              className="mt-0.5 w-full bg-transparent text-[14px] font-semibold text-[#101D35] focus:outline-none"
+            />
           </label>
-          <input
-            id="hero-search-from"
-            name="from"
-            type="datetime-local"
-            value={pickup}
-            onChange={(e) => setPickup(e.target.value)}
-            className="h-[46px] w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-[15px] font-medium text-[#101D35] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#007A74] focus-visible:ring-offset-[3px]"
-          />
-        </div>
 
-        <div className="space-y-1.5">
           <label
             htmlFor="hero-search-to"
-            className="flex items-center gap-1.5 text-sm font-semibold text-[#101D35]"
+            className="flex flex-col rounded-[14px] border border-transparent px-3.5 py-2 transition-colors focus-within:border-[#00C2B8]/50 focus-within:bg-[#F8FAFC] hover:bg-[#F8FAFC]/80 lg:border-l lg:border-l-[#E2E8F0] lg:rounded-l-none"
           >
-            <Calendar className="h-4 w-4 text-[#007A74]" strokeWidth={1.75} aria-hidden="true" />
-            {LANDING_CONTENT.hero.returnLabel}
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+              {LANDING_CONTENT.hero.returnLabel}
+            </span>
+            <input
+              id="hero-search-to"
+              name="to"
+              type="datetime-local"
+              value={dropoff}
+              onChange={(e) => {
+                setDropoff(e.target.value);
+                if (note) setNote('');
+              }}
+              className="mt-0.5 w-full bg-transparent text-[14px] font-semibold text-[#101D35] focus:outline-none"
+            />
           </label>
-          <input
-            id="hero-search-to"
-            name="to"
-            type="datetime-local"
-            value={dropoff}
-            onChange={(e) => setDropoff(e.target.value)}
-            className="h-[46px] w-full rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-[15px] font-medium text-[#101D35] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#007A74] focus-visible:ring-offset-[3px]"
-          />
+
+          <button
+            type="submit"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#00C2B8] px-6 text-[15px] font-bold text-[#101D35] transition-colors hover:bg-[#19D4CA] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#007A74] focus-visible:ring-offset-[2px] md:col-span-2 lg:col-span-1 lg:w-auto lg:rounded-full"
+          >
+            <span>{LANDING_CONTENT.hero.searchCta}</span>
+          </button>
         </div>
 
-        <button
-          type="submit"
-          className="inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#00C2B8] px-7 text-[15px] font-bold text-[#101D35] transition-colors hover:bg-[#19D4CA] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#007A74] focus-visible:ring-offset-[3px] md:col-span-2 lg:col-span-1 lg:w-auto"
-        >
-          <Search className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          <span>{LANDING_CONTENT.hero.searchCta}</span>
-        </button>
-      </div>
-    </form>
+        <datalist id="drivo-cities">
+          {LANDING_CONTENT.hero.cities.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+      </form>
+
+      {note && (
+        <p role="status" className="mt-2.5 text-center text-[13px] font-semibold text-[#FCA5A5]">
+          {note}
+        </p>
+      )}
+    </div>
   );
 }

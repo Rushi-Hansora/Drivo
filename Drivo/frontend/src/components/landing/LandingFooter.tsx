@@ -7,7 +7,7 @@ export function LandingFooter() {
   return (
     <footer className="bg-[#0A1224] text-[#CBD5E1]">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Link
               href="/"
@@ -19,7 +19,7 @@ export function LandingFooter() {
               </span>
             </Link>
             <p className="mt-3 text-[15px] font-semibold text-[#00C2B8]">{BRAND.tagline}</p>
-            <p className="mt-3 max-w-[44ch] text-[15px] leading-[1.6] text-[#94A3B8]">
+            <p className="mt-3 max-w-[38ch] text-[14px] leading-[1.6] text-[#94A3B8]">
               {LANDING_CONTENT.footer.description}
             </p>
           </div>
@@ -27,7 +27,7 @@ export function LandingFooter() {
           {LANDING_CONTENT.footer.columns.map((column) => (
             <div key={column.heading}>
               <h2 className="text-sm font-bold text-[#F8FAFC]">{column.heading}</h2>
-              <ul className="mt-4 space-y-3 text-[15px]">
+              <ul className="mt-4 space-y-3 text-[14px]">
                 {column.links.map((link) => (
                   <li key={link.href + link.label}>
                     <Link
@@ -43,7 +43,7 @@ export function LandingFooter() {
           ))}
         </div>
 
-        <div className="mt-12 border-t border-white/10 pt-6 text-[15px] text-[#94A3B8]">
+        <div className="mt-12 border-t border-white/10 pt-6 text-[14px] text-[#94A3B8]">
           © 2026 {BRAND.name}. Self-drive car rentals from admin-verified owners.
         </div>
       </div>

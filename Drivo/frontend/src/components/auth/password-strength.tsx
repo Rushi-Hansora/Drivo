@@ -1,8 +1,7 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { m } from 'motion/react';
 import { CheckCircle2, Circle } from 'lucide-react';
-import { DRIVO_EASE } from '@/components/motion/motion-primitives';
 import { evaluatePassword } from '@/lib/auth/auth-validation';
 import { cn } from '@/lib/utils';
 
@@ -55,17 +54,18 @@ export function PasswordStrength({ password, email, className }: PasswordStrengt
         aria-valuemax={100}
         aria-valuenow={percent}
       >
-        <motion.div
-          initial={false}
-          animate={{ width: `${percent}%` }}
-          transition={{ duration: 0.28, ease: DRIVO_EASE }}
-          className={cn('h-full rounded-full transition-colors duration-200', barColor)}
+        <div
+          className={cn(
+            'h-full w-full origin-left rounded-full transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+            barColor,
+          )}
+          style={{ transform: `scaleX(${percent / 100})` }}
         />
       </div>
 
       <ul className="mt-3 grid gap-1.5 sm:grid-cols-2" aria-label="Password requirements">
         {evaluation.checks.map((rule) => (
-          <motion.li
+          <m.li
             key={rule.id}
             animate={{ scale: rule.passed ? [1, 1.03, 1] : 1 }}
             transition={{ duration: 0.2 }}
@@ -80,7 +80,7 @@ export function PasswordStrength({ password, email, className }: PasswordStrengt
               <Circle className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" aria-hidden="true" />
             )}
             <span>{rule.label}</span>
-          </motion.li>
+          </m.li>
         ))}
       </ul>
     </div>

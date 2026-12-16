@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { m } from 'motion/react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { DRIVO_EASE } from '@/components/motion/motion-primitives';
@@ -45,7 +45,7 @@ export function AuthToast({
   className,
 }: AuthToastProps) {
   return (
-    <motion.div
+    <m.div
       role={variant === 'error' ? 'alert' : 'status'}
       initial={{ opacity: 0, y: -6, scale: 0.99 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -74,6 +74,6 @@ export function AuthToast({
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       )}
-    </motion.div>
+    </m.div>
   );
 }

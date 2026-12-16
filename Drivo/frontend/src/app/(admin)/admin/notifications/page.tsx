@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { m } from 'motion/react';
 import { Bell, CheckCheck, Clock, RefreshCw } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -178,7 +178,7 @@ function AdminNotificationsContent() {
                     {group.items.map((item, idx) => {
                       const isUnread = item.readAt === null;
                       return (
-                        <motion.button
+                        <m.button
                           key={item.id}
                           type="button"
                           initial={{ opacity: 0, y: 6 }}
@@ -198,7 +198,7 @@ function AdminNotificationsContent() {
                             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{new Date(item.createdAt).toLocaleString()}</span>
                           </div>
-                        </motion.button>
+                        </m.button>
                       );
                     })}
                   </div>

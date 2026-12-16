@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isReducedMotionActive } from '@/lib/motion/motion-pref';
 
 export function RevealRoot() {
   useEffect(() => {
@@ -9,7 +10,7 @@ export function RevealRoot() {
       return undefined;
     }
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = isReducedMotionActive();
     if (reducedMotion || typeof IntersectionObserver === 'undefined') {
       targets.forEach((el) => el.classList.add('is-in'));
       return undefined;
@@ -25,8 +26,8 @@ export function RevealRoot() {
         }
       },
       {
-        rootMargin: '0px 0px -12% 0px',
-        threshold: 0.12,
+        rootMargin: '0px 0px -6% 0px',
+        threshold: 0.06,
       },
     );
 

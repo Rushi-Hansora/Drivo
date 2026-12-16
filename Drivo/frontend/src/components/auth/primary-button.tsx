@@ -1,6 +1,6 @@
 'use client';
 
-import { type HTMLMotionProps, motion } from 'framer-motion';
+import { type HTMLMotionProps, m } from 'motion/react';
 import type { ReactNode } from 'react';
 import { DrivoLoader } from '@/components/ui/DrivoLoader';
 import { cn } from '@/lib/utils';
@@ -23,7 +23,7 @@ export function PrimaryButton({
   const isDisabled = Boolean(disabled || loading);
 
   return (
-    <motion.button
+    <m.button
       type={type}
       disabled={isDisabled}
       aria-busy={loading ? 'true' : undefined}
@@ -47,6 +47,6 @@ export function PrimaryButton({
       ) : (
         children
       )}
-    </motion.button>
+    </m.button>
   );
 }

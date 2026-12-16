@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { motion } from 'framer-motion';
+import { m } from 'motion/react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, MailCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -184,21 +184,21 @@ function SignupContent() {
   if (submitted) {
     const isOwnerSuccess = submitted.kind === 'owner';
     return (
-      <motion.div
+      <m.div
         initial={{ opacity: 0, y: 12, scale: 0.985 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.28, ease: DRIVO_EASE }}
         className="w-full"
       >
         <div className="flex flex-col items-start gap-4">
-          <motion.div
+          <m.div
             initial={{ scale: 0.75, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 360, damping: 24, delay: 0.05 }}
             className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E6FAF9] text-[#007A74]"
           >
             <MailCheck className="h-6 w-6" aria-hidden="true" />
-          </motion.div>
+          </m.div>
 
           <div className="space-y-1.5">
             <h1 className="font-heading text-2xl font-bold text-[#101D35]">
@@ -253,7 +253,7 @@ function SignupContent() {
         </div>
 
         <AuthFooter />
-      </motion.div>
+      </m.div>
     );
   }
 
@@ -394,7 +394,7 @@ function SignupContent() {
             </span>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-            <motion.div
+            <m.div
               initial={false}
               animate={{ width: ownerStep === 1 ? '50%' : '100%' }}
               transition={{ duration: 0.3, ease: DRIVO_EASE }}

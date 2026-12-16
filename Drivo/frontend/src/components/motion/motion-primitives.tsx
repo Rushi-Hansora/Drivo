@@ -1,14 +1,13 @@
 'use client';
 
-import { MotionConfig, motion } from 'framer-motion';
+import { m } from 'motion/react';
 import type { ReactNode } from 'react';
+import { ease } from '@/lib/motion/tokens';
 import { cn } from '@/lib/utils';
 
-export const DRIVO_EASE = [0.22, 1, 0.36, 1] as const;
+export { AppMotionProvider as MotionProvider } from './MotionProvider';
 
-export function MotionProvider({ children }: { children: ReactNode }) {
-  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
-}
+export const DRIVO_EASE = ease.out;
 
 export function FadeSlideIn({
   children,
@@ -22,14 +21,14 @@ export function FadeSlideIn({
   y?: number;
 }) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.32, delay, ease: DRIVO_EASE }}
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -43,7 +42,7 @@ export function StaggerContainer({
   stagger?: number;
 }) {
   return (
-    <motion.div
+    <m.div
       initial="hidden"
       animate="visible"
       variants={{
@@ -57,7 +56,7 @@ export function StaggerContainer({
       className={className}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -69,18 +68,18 @@ export function StaggerItem({
   className?: string;
 }) {
   return (
-    <motion.div
+    <m.div
       variants={{
         hidden: { opacity: 0, y: 14 },
         visible: {
           opacity: 1,
           y: 0,
-          transition: { duration: 0.35, ease: DRIVO_EASE },
+          transition: { duration: 0.32, ease: DRIVO_EASE },
         },
       }}
       className={cn(className)}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }

@@ -37,27 +37,26 @@ export function DrivoLockup({ className }: DrivoLockupProps) {
       height="127"
       role="img"
       aria-label="Drivo"
-      className={className}
+      className={className ? `${className} overflow-visible` : 'overflow-visible'}
     >
       <defs>
         <clipPath id="drivo-wordmark-clip">
-          <rect x="0" y="-110" width="335" height="122" />
+          <rect x="-10" y="-118" width="350" height="124" />
         </clipPath>
       </defs>
 
-      <g className="drivo-lockup-mark">
-        <g transform="translate(0 -63.5) scale(0.37)">
+      <g className="drivo-lockup-mark" style={{ '--shift': '181.17px' } as CSSProperties}>
+        <g transform="translate(0 -63.5) scale(0.37107)">
           <path
             className="drivo-lockup-stroke"
             pathLength={1}
-            fill="none"
+            fill="#00C2B8"
             stroke="#00C2B8"
-            strokeWidth="14"
+            strokeWidth="7"
             strokeLinecap="round"
             strokeLinejoin="round"
             d={DRIVO_MARK_PATH}
           />
-          <path className="drivo-lockup-fill" fill="#00C2B8" d={DRIVO_MARK_PATH} />
         </g>
       </g>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'motion/react';
 import Image from 'next/image';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -115,60 +115,54 @@ export function AuthSlider({ children }: AuthSliderProps) {
 
   return (
     <AuthModeContext.Provider value={contextValue}>
-      <div className="relative flex min-h-[calc(100dvh-3.5rem)] w-full items-center justify-center overflow-hidden bg-[#F8FAFC] px-3 py-4 sm:px-6 sm:py-6 lg:h-[calc(100dvh-3.5rem)] lg:py-5">
-        {/* Live animated color shade backdrop built from Drivo's 4 brand colors */}
+      <div className="relative flex min-h-[calc(100dvh-4.25rem)] w-full items-center justify-center overflow-hidden bg-[#F8FAFC] px-3 py-4 sm:px-6 sm:py-6 lg:h-[calc(100dvh-4.25rem)] lg:py-5">
+        {/* Responsive atmospheric ambient washes built from Drivo's 4 brand colors */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden"
         >
-          <motion.div
+          <m.div
             animate={{
-              x: slideOwner ? [40, -60, 20] : [-40, 55, -20],
-              y: [-20, 35, -10],
-              scale: [1, 1.12, 0.96],
+              x: slideOwner ? 24 : -24,
+              y: slideOwner ? 18 : -14,
+              scale: slideOwner ? 1.06 : 1,
               opacity: slideOwner ? 0.34 : 0.42,
             }}
             transition={{
-              duration: 16,
-              repeat: Infinity,
-              repeatType: 'mirror',
-              ease: 'easeInOut',
+              duration: 0.65,
+              ease: DRIVO_EASE,
             }}
             className="absolute -left-24 -top-28 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(0,194,184,0.42)_0%,rgba(0,194,184,0)_72%)] blur-2xl"
           />
 
-          <motion.div
+          <m.div
             animate={{
-              x: slideOwner ? [-50, 45, -15] : [45, -55, 25],
-              y: [25, -35, 15],
-              scale: [1.05, 0.95, 1.1],
+              x: slideOwner ? -24 : 24,
+              y: slideOwner ? -18 : 14,
+              scale: slideOwner ? 0.96 : 1.04,
               opacity: slideOwner ? 0.42 : 0.28,
             }}
             transition={{
-              duration: 20,
-              repeat: Infinity,
-              repeatType: 'mirror',
-              ease: 'easeInOut',
+              duration: 0.65,
+              ease: DRIVO_EASE,
             }}
             className="absolute -bottom-28 -right-24 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(16,29,53,0.34)_0%,rgba(16,29,53,0)_72%)] blur-2xl"
           />
 
-          <motion.div
+          <m.div
             animate={{
-              x: [-30, 30, -30],
-              y: [15, -20, 15],
-              opacity: [0.22, 0.34, 0.22],
+              x: slideOwner ? -18 : 18,
+              y: slideOwner ? -10 : 10,
+              opacity: slideOwner ? 0.28 : 0.22,
             }}
             transition={{
-              duration: 14,
-              repeat: Infinity,
-              repeatType: 'mirror',
-              ease: 'easeInOut',
+              duration: 0.65,
+              ease: DRIVO_EASE,
             }}
             className="absolute left-1/3 top-1/4 h-[340px] w-[340px] rounded-full bg-[radial-gradient(circle,rgba(100,116,139,0.24)_0%,rgba(0,194,184,0.14)_45%,rgba(248,250,252,0)_75%)] blur-2xl"
           />
 
-          <motion.div
+          <m.div
             animate={{
               backgroundColor: slideOwner
                 ? 'rgba(16, 29, 53, 0.05)'
@@ -180,7 +174,7 @@ export function AuthSlider({ children }: AuthSliderProps) {
         </div>
 
         {/* Centered compact split card box with rounded corners */}
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 18, scale: 0.985 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.36, ease: DRIVO_EASE }}
@@ -198,14 +192,14 @@ export function AuthSlider({ children }: AuthSliderProps) {
             >
               <div className="mx-auto flex min-h-full w-full max-w-[390px] flex-col justify-center space-y-4">
                 {!isSecurityView && <RoleToggle value={mode} onChange={setMode} />}
-                <motion.div
+                <m.div
                   key={pathname}
                   initial={{ opacity: 0, y: 12, x: slideOwner ? 14 : -14 }}
                   animate={{ opacity: 1, y: 0, x: 0 }}
                   transition={{ duration: 0.28, ease: DRIVO_EASE }}
                 >
                   {children}
-                </motion.div>
+                </m.div>
               </div>
             </section>
 
@@ -269,7 +263,7 @@ export function AuthSlider({ children }: AuthSliderProps) {
 
                 <div className="relative z-10 flex h-full flex-col justify-end p-4 sm:p-5 lg:p-6">
                   <AnimatePresence mode="wait">
-                    <motion.div
+                    <m.div
                       key={activeCopyKey}
                       initial={{ opacity: 0, x: slideOwner ? -16 : 16, y: 6 }}
                       animate={{ opacity: 1, x: 0, y: 0 }}
@@ -287,13 +281,13 @@ export function AuthSlider({ children }: AuthSliderProps) {
                       <p className="text-xs leading-relaxed text-[#F8FAFC]/85 sm:text-[13px]">
                         {activeCopy.subtext}
                       </p>
-                    </motion.div>
+                    </m.div>
                   </AnimatePresence>
                 </div>
               </div>
             </aside>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </AuthModeContext.Provider>
   );

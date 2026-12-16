@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "./motion.css";
 
 @theme inline {
   --color-background: var(--background);
@@ -46,6 +48,9 @@
   --drivo-teal-dark: #007A74;
   --drivo-cloud: #F8FAFC;
   --drivo-slate: #64748B;
+  --drivo-soft: #B6C2D4;
+  --drivo-tint: #EEF3F8;
+  --drivo-line: rgba(16, 29, 53, 0.12);
   --drivo-surface: #FFFFFF;
   --drivo-border: #E2E8F0;
   --drivo-error: #DC2626;
@@ -54,20 +59,25 @@
   --drivo-accent: #00C2B8;
   --drivo-window: #101D35;
   --drivo-loader-bg: rgb(248 250 252 / 0.88);
-  --ease-out: cubic-bezier(.16, 1, .3, 1);
-  --ease-io: cubic-bezier(.65, 0, .35, 1);
+  --header-h: 68px;
 }
 
-html,
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-h);
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   max-width: 100%;
   overflow-x: clip;
-}
-
-body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-manrope), 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -75,23 +85,20 @@ h2,
 h3,
 h4,
 .font-heading {
-  font-family: var(--font-jakarta), 'Plus Jakarta Sans', var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-manrope), 'Manrope', ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Smooth GPU autofill styling for floating-label auth inputs */
+section[id] {
+  scroll-margin-top: var(--header-h);
+}
+
+/* Smooth autofill styling for floating-label auth inputs */
 input.drivo-floating-input:-webkit-autofill,
 input.drivo-floating-input:-webkit-autofill:hover,
 input.drivo-floating-input:-webkit-autofill:focus {
   -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
   -webkit-text-fill-color: #101D35;
   transition: background-color 9999s ease-in-out 0s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .drivo-motion-safe {
-    transition-duration: 0ms !important;
-    animation-duration: 0ms !important;
-  }
 }
 
 .drivo-scroll {
@@ -117,7 +124,7 @@ input.drivo-floating-input:-webkit-autofill:focus {
 }
 
 /* ============================================================================
-   Drivo Landing Page Motion & Layout Tokens
+   Drivo Landing Page Motion, Layout & Reveals (0 KB animation library)
    ============================================================================ */
 .drivo-landing {
   font-family: var(--font-manrope), 'Manrope', ui-sans-serif, system-ui, sans-serif;
@@ -125,38 +132,42 @@ input.drivo-floating-input:-webkit-autofill:focus {
 
 .drivo-tabular {
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 /* Sticky header scrolled state */
 .drivo-header {
+  height: var(--header-h);
   border-bottom: 1px solid transparent;
-  transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  transition:
+    border-color 250ms var(--ease-out),
+    box-shadow 250ms var(--ease-out);
 }
 
 .drivo-header[data-scrolled='true'] {
-  border-bottom-color: var(--drivo-border);
-  box-shadow: 0 6px 20px -12px rgb(16 29 53 / 0.16);
+  border-bottom-color: var(--drivo-line);
+  box-shadow: 0 10px 28px -22px rgb(16 29 53 / 0.55);
 }
 
-/* Hero intro keyframes (base state is final visible state; fill-mode: both hides until delay) */
-@keyframes drivoDrawStroke {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
+/* Hero surface & decorative subtle grid */
+.drivo-hero-surface {
+  min-height: calc(100svh - var(--header-h));
+  background: radial-gradient(
+    1100px 560px at 50% -8%,
+    #1b2f58 0%,
+    var(--drivo-navy) 52%,
+    var(--drivo-navy-deep) 100%
+  );
 }
 
-@keyframes drivoFadeOutStroke {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
+.drivo-hero-grid {
+  background-image: radial-gradient(rgba(248, 250, 252, 0.09) 1px, transparent 1.3px);
+  background-size: 30px 30px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 42%, #000 25%, transparent 78%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 42%, #000 25%, transparent 78%);
 }
 
+/* Hero intro keyframes (base state = final visible state) */
 @keyframes drivoFadeIn {
   from {
     opacity: 0;
@@ -166,9 +177,38 @@ input.drivo-floating-input:-webkit-autofill:focus {
   }
 }
 
+@keyframes drivoDrawStroke {
+  from {
+    stroke-dashoffset: 1;
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+  }
+}
+
+@keyframes drivoFillIn {
+  from {
+    fill-opacity: 0;
+  }
+  to {
+    fill-opacity: 1;
+  }
+}
+
+@keyframes drivoFadeOutStroke {
+  from {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-opacity: 0;
+  }
+}
+
 @keyframes drivoMarkSlideLeft {
   from {
-    transform: translateX(181px);
+    transform: translateX(var(--shift, 181.17px));
   }
   to {
     transform: translateX(0);
@@ -177,11 +217,9 @@ input.drivo-floating-input:-webkit-autofill:focus {
 
 @keyframes drivoLetterRise {
   from {
-    opacity: 0;
-    transform: translateY(34px);
+    transform: translateY(118px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
@@ -189,11 +227,11 @@ input.drivo-floating-input:-webkit-autofill:focus {
 @keyframes drivoMaskLineUp {
   from {
     opacity: 0;
-    transform: translateY(108%);
+    transform: translateY(112%);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -204,7 +242,7 @@ input.drivo-floating-input:-webkit-autofill:focus {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -215,57 +253,63 @@ input.drivo-floating-input:-webkit-autofill:focus {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 @keyframes drivoRouteDotTravel {
   from {
-    opacity: 1;
     offset-distance: 0%;
   }
   to {
-    opacity: 1;
     offset-distance: 100%;
   }
 }
 
 @keyframes drivoPinRipple {
   0% {
-    opacity: 0.72;
-    transform: scale(0.35);
+    opacity: 0;
+    transform: scale(1);
+  }
+  12% {
+    opacity: 0.8;
   }
   100% {
     opacity: 0;
-    transform: scale(2.35);
+    transform: scale(3.2);
   }
 }
 
-@keyframes drivoLiveDot {
-  0%,
+/* L-06: Live dot pulses 3 times and stops cleanly (WCAG 2.2.2) */
+@keyframes drivoLivePulse {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.75;
+  }
   100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.82);
+    transform: scale(1.5);
+    opacity: 0;
   }
 }
 
-.drivo-live-dot {
-  animation: drivoLiveDot 2.2s ease-in-out infinite;
+.drivo-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 2px solid var(--drivo-teal);
+  opacity: 0;
+  animation: drivoLivePulse 1.5s ease-out 3;
 }
 
 .drivo-hero .drivo-lockup-stroke {
   stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  stroke-opacity: 0;
   animation:
     drivoDrawStroke 700ms var(--ease-io) 100ms both,
+    drivoFillIn 340ms var(--ease-out) 560ms both,
     drivoFadeOutStroke 300ms var(--ease-out) 760ms both;
-}
-
-.drivo-hero .drivo-lockup-fill {
-  animation: drivoFadeIn 340ms var(--ease-out) 560ms both;
 }
 
 .drivo-hero .drivo-lockup-mark {
@@ -293,62 +337,125 @@ input.drivo-floating-input:-webkit-autofill:focus {
 }
 
 .drivo-hero .drivo-hero-trust {
-  animation: drivoFadeIn 520ms var(--ease-out) calc(2100ms + var(--i, 0) * 80ms) both;
+  animation: drivoFadeUp12 520ms var(--ease-out) calc(2100ms + var(--i, 0) * 80ms) both;
+}
+
+.drivo-hero .drivo-route-base,
+.drivo-hero .drivo-route-pin {
+  animation: drivoFadeIn 600ms var(--ease-out) 1300ms both;
 }
 
 .drivo-hero .drivo-route-path {
   stroke-dasharray: 1;
-  animation: drivoDrawStroke 1500ms var(--ease-io) 1400ms both;
+  stroke-dashoffset: 0;
+  animation:
+    drivoDrawStroke 1500ms var(--ease-io) 1400ms both,
+    drivoFadeIn 300ms var(--ease-out) 1350ms both;
 }
 
 .drivo-hero .drivo-route-dot {
   offset-rotate: 0deg;
-  animation: drivoRouteDotTravel 1500ms var(--ease-io) 1400ms both;
+  offset-distance: 100%;
+  animation:
+    drivoRouteDotTravel 1500ms var(--ease-io) 1400ms both,
+    drivoFadeIn 300ms var(--ease-out) 1350ms both;
 }
 
 .drivo-hero .drivo-route-ripple {
+  opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
   animation: drivoPinRipple 1000ms var(--ease-out) 2950ms both;
 }
 
-html[data-intro='done'] .drivo-hero * {
+html[data-intro='done'] .drivo-hero *,
+html[data-motion='reduced'] .drivo-hero * {
   animation: none !important;
 }
 
+/* Odometer tiles */
+.drivo-odo-col {
+  background: linear-gradient(180deg, #0a1226, #1a2c50 50%, #0a1226);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition: opacity 450ms var(--ease-out);
+}
+
+.drivo-odo-col::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 10, 22, 0.72),
+    transparent 30%,
+    transparent 70%,
+    rgba(5, 10, 22, 0.72)
+  );
+}
+
 /* Section reveals (.is-in toggled once by RevealRoot) */
-[data-reveal] .drivo-reveal-heading {
+[data-reveal] .drivo-rv {
   opacity: 0;
-  transform: translateY(28px);
-  transition:
-    opacity 850ms var(--ease-out),
-    transform 850ms var(--ease-out);
+  transition: opacity 700ms var(--ease-out) var(--d, 0ms);
+}
+
+[data-reveal].is-in .drivo-rv {
+  opacity: 1;
+}
+
+[data-reveal] .drivo-reveal-heading {
+  transform: translateY(108%);
+  transition: transform 850ms var(--ease-out);
 }
 
 [data-reveal].is-in .drivo-reveal-heading {
-  opacity: 1;
   transform: none;
 }
 
-/* Popular cars art slide + wheel rotation */
-[data-reveal] .drivo-car-art {
-  opacity: 0;
-  transform: translateX(-110%);
-  transition:
-    opacity 600ms var(--ease-out) calc(var(--i, 0) * 110ms),
-    transform 1100ms var(--ease-out) calc(var(--i, 0) * 110ms);
+/* Tagline sequential word highlight (SKILL.md B11; >=3.7:1 WCAG AA contrast at rest) */
+[data-reveal] .drivo-tagline-word {
+  opacity: 0.55;
+  transition: opacity 600ms var(--ease-out) calc(var(--wi, 0) * 70ms);
 }
 
-[data-reveal].is-in .drivo-car-art {
+[data-reveal].is-in .drivo-tagline-word {
   opacity: 1;
-  transform: translateX(0);
+}
+
+/* Popular cars art slide (-170% -> -50%) + wheel rotation (-780deg -> 0) */
+.drivo-car-studio {
+  background: linear-gradient(165deg, #eaf5f6, #d9eaee);
+}
+
+.drivo-car-studio::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 17%;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(16, 29, 53, 0.22) 0 14px,
+    transparent 14px 26px
+  );
+}
+
+[data-reveal] .drivo-car-svg {
+  transform: translateX(-170%);
+  transition: transform var(--dur-car-roll, 1100ms) var(--ease-out) calc(var(--i, 0) * 110ms);
+}
+
+[data-reveal].is-in .drivo-car-svg {
+  transform: translateX(-50%);
 }
 
 [data-reveal] .drivo-car-wheel {
   transform-box: fill-box;
   transform-origin: center;
   transform: rotate(-780deg);
-  transition: transform 1100ms var(--ease-out) calc(var(--i, 0) * 110ms);
+  transition: transform var(--dur-car-roll, 1100ms) var(--ease-out) calc(var(--i, 0) * 110ms);
 }
 
 [data-reveal].is-in .drivo-car-wheel {
@@ -357,18 +464,14 @@ html[data-intro='done'] .drivo-hero * {
 
 [data-reveal] .drivo-car-copy {
   opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 600ms var(--ease-out) calc(var(--i, 0) * 110ms + 500ms),
-    transform 600ms var(--ease-out) calc(var(--i, 0) * 110ms + 500ms);
+  transition: opacity 600ms var(--ease-out) calc(var(--i, 0) * 110ms + 500ms);
 }
 
 [data-reveal].is-in .drivo-car-copy {
   opacity: 1;
-  transform: none;
 }
 
-/* Why Drivo: top rule draws left to right, then row copy fades in */
+/* Why Drivo ruled list */
 [data-reveal] .drivo-why-rule {
   transform: scaleX(0);
   transform-origin: left;
@@ -381,19 +484,16 @@ html[data-intro='done'] .drivo-hero * {
 
 [data-reveal] .drivo-why-copy {
   opacity: 0;
-  transform: translateY(10px);
-  transition:
-    opacity 620ms var(--ease-out) calc(var(--i, 0) * 150ms + 380ms),
-    transform 620ms var(--ease-out) calc(var(--i, 0) * 150ms + 380ms);
+  transition: opacity 620ms var(--ease-out) calc(var(--i, 0) * 150ms + 380ms);
 }
 
 [data-reveal].is-in .drivo-why-copy {
   opacity: 1;
-  transform: none;
 }
 
-/* Owner CTA clip-path wipe from left */
+/* Owner CTA clip-path wipe from left (observed on parent container) */
 [data-reveal] .drivo-cta-panel {
+  background: radial-gradient(900px 420px at 100% 0%, #18325c 0%, var(--drivo-navy) 62%);
   clip-path: inset(0 100% 0 0 round 32px);
   transition: clip-path 1100ms var(--ease-io);
 }
@@ -402,36 +502,67 @@ html[data-intro='done'] .drivo-hero * {
   clip-path: inset(0 0 0 0 round 32px);
 }
 
-[data-reveal] .drivo-cta-inner {
-  opacity: 0;
-  transform: translateY(12px);
-  transition:
-    opacity 650ms var(--ease-out) 420ms,
-    transform 650ms var(--ease-out) 420ms;
-}
-
-[data-reveal].is-in .drivo-cta-inner {
-  opacity: 1;
-  transform: none;
-}
-
+/* Reduced motion guarantees final visible state with zero movement unless explicit Full cookie overrides */
 @media (prefers-reduced-motion: reduce) {
-  .drivo-hero *,
-  .drivo-live-dot {
+  html:not([data-motion='full']) {
+    scroll-behavior: auto;
+  }
+  html:not([data-motion='full']) .drivo-hero *,
+  html:not([data-motion='full']) .drivo-live-dot::after {
     animation: none !important;
   }
 
-  [data-reveal] .drivo-reveal-heading,
-  [data-reveal] .drivo-car-art,
-  [data-reveal] .drivo-car-wheel,
-  [data-reveal] .drivo-car-copy,
-  [data-reveal] .drivo-why-rule,
-  [data-reveal] .drivo-why-copy,
-  [data-reveal] .drivo-cta-panel,
-  [data-reveal] .drivo-cta-inner {
+  html:not([data-motion='full']) [data-reveal] .drivo-rv,
+  html:not([data-motion='full']) [data-reveal] .drivo-tagline-word,
+  html:not([data-motion='full']) [data-reveal] .drivo-car-copy,
+  html:not([data-motion='full']) [data-reveal] .drivo-why-copy {
     opacity: 1 !important;
+    transition: none !important;
+  }
+
+  html:not([data-motion='full']) [data-reveal] .drivo-reveal-heading,
+  html:not([data-motion='full']) [data-reveal] .drivo-car-wheel,
+  html:not([data-motion='full']) [data-reveal] .drivo-why-rule {
     transform: none !important;
+    transition: none !important;
+  }
+
+  html:not([data-motion='full']) [data-reveal] .drivo-car-svg {
+    transform: translateX(-50%) !important;
+    transition: none !important;
+  }
+
+  html:not([data-motion='full']) [data-reveal] .drivo-cta-panel {
     clip-path: none !important;
     transition: none !important;
   }
+}
+
+html[data-motion='reduced'] .drivo-live-dot::after {
+  animation: none !important;
+}
+
+html[data-motion='reduced'] [data-reveal] .drivo-rv,
+html[data-motion='reduced'] [data-reveal] .drivo-tagline-word,
+html[data-motion='reduced'] [data-reveal] .drivo-car-copy,
+html[data-motion='reduced'] [data-reveal] .drivo-why-copy {
+  opacity: 1 !important;
+  transition: none !important;
+}
+
+html[data-motion='reduced'] [data-reveal] .drivo-reveal-heading,
+html[data-motion='reduced'] [data-reveal] .drivo-car-wheel,
+html[data-motion='reduced'] [data-reveal] .drivo-why-rule {
+  transform: none !important;
+  transition: none !important;
+}
+
+html[data-motion='reduced'] [data-reveal] .drivo-car-svg {
+  transform: translateX(-50%) !important;
+  transition: none !important;
+}
+
+html[data-motion='reduced'] [data-reveal] .drivo-cta-panel {
+  clip-path: none !important;
+  transition: none !important;
 }

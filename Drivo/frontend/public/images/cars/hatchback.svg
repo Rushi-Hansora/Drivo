@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Compact Navy Hatchback studio preview">
+  <defs>
+    <linearGradient id="bg-h" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EEF3F8"/>
+      <stop offset="100%" stop-color="#DCE8EE"/>
+    </linearGradient>
+    <radialGradient id="floor-h" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#101D35" stop-opacity="0.28"/>
+      <stop offset="70%" stop-color="#101D35" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#101D35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body-h" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="#1D335C"/>
+      <stop offset="52%" stop-color="#101D35"/>
+      <stop offset="100%" stop-color="#0A1224"/>
+    </linearGradient>
+    <linearGradient id="glass-h" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C8F5F1"/>
+      <stop offset="100%" stop-color="#6DB5B8"/>
+    </linearGradient>
+    <linearGradient id="rim-h" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-h)"/>
+  <ellipse cx="400" cy="458" rx="300" ry="34" fill="url(#floor-h)"/>
+  <!-- Underbody reflection -->
+  <path d="M135 415 Q400 426 665 412 L650 434 Q400 444 150 432 Z" fill="#0A1224" opacity="0.24"/>
+  <!-- Main sculpted hatchback silhouette -->
+  <path d="M116 392 C108 370 112 332 138 308 L208 274 C242 222 292 198 376 196 L512 198 C562 200 606 238 644 282 L682 296 C698 302 706 322 706 346 L706 382 C706 396 694 404 676 404 L622 404 A58 58 0 0 0 506 404 L286 404 A58 58 0 0 0 170 404 L134 404 C122 404 118 398 116 392 Z" fill="url(#body-h)"/>
+  <!-- Specular highlight crest -->
+  <path d="M174 300 C252 288 498 282 650 296" stroke="#3B5B91" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.7"/>
+  <!-- Side windows -->
+  <path d="M236 276 C264 232 302 214 368 214 L388 214 L388 278 L224 280 Z" fill="url(#glass-h)"/>
+  <path d="M404 214 L506 215 C548 216 582 242 606 276 L404 278 Z" fill="url(#glass-h)"/>
+  <!-- Door crease and handle -->
+  <path d="M276 326 L568 320" stroke="#00C2B8" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
+  <rect x="424" y="302" width="32" height="7" rx="3.5" fill="#94A3B8"/>
+  <!-- Headlight & taillight -->
+  <path d="M642 304 L692 312 L688 332 L646 326 Z" fill="#F8FAFC"/>
+  <path d="M122 316 L156 322 L152 340 L118 334 Z" fill="#F43F5E"/>
+  <!-- Front & rear alloy wheels -->
+  <g transform="translate(228 402)">
+    <circle r="54" fill="#0F172A"/>
+    <circle r="38" fill="#1E293B"/>
+    <circle r="32" fill="url(#rim-h)"/>
+    <circle r="10" fill="#00C2B8"/>
+    <path d="M-24 0 H24 M0 -24 V24 M-17 -17 L17 17 M17 -17 L-17 17" stroke="#101D35" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(564 402)">
+    <circle r="54" fill="#0F172A"/>
+    <circle r="38" fill="#1E293B"/>
+    <circle r="32" fill="url(#rim-h)"/>
+    <circle r="10" fill="#00C2B8"/>
+    <path d="M-24 0 H24 M0 -24 V24 M-17 -17 L17 17 M17 -17 L-17 17" stroke="#101D35" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

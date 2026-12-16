@@ -19,6 +19,7 @@ export async function getPublicStatsServer(): Promise<PublicStatsData | null> {
   try {
     const response = await fetch(`${baseUrl}/api/v1/public/stats`, {
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2500),
     });
     if (!response.ok) {
       return null;

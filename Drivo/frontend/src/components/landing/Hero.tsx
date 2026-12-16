@@ -1,4 +1,3 @@
-import { ShieldCheck, CalendarCheck2, ReceiptIndianRupee } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { DrivoLockup } from '@/components/brand/DrivoLockup';
 import { BRAND, splitBrandTagline } from '@/lib/brand';
@@ -7,9 +6,43 @@ import { IntroControl } from './IntroControl';
 import { SearchCard } from './SearchCard';
 
 const HERO_ROUTE_PATH =
-  'M 16 92 C 230 22, 415 108, 645 52 C 845 8, 995 92, 1178 40';
+  'M 60 300 C 220 300, 300 404, 480 420 S 760 452, 960 430 S 1200 250, 1380 200';
 
-const TRUST_ICONS = [ShieldCheck, CalendarCheck2, ReceiptIndianRupee] as const;
+function TrustIcon({ index }: { index: number }) {
+  if (index === 0) {
+    return (
+      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+        <circle cx="9" cy="9" r="7.5" stroke="#00C2B8" strokeWidth="1.7" />
+        <path
+          d="M5.5 9.2l2.3 2.3 4.7-4.8"
+          stroke="#00C2B8"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (index === 1) {
+    return (
+      <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+        <rect x="2.5" y="3.5" width="13" height="12" rx="2.5" stroke="#00C2B8" strokeWidth="1.7" />
+        <path
+          d="M2.5 7.5h13M6 2v2.5M12 2v2.5"
+          stroke="#00C2B8"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <rect x="2.5" y="4" width="13" height="10" rx="2.2" stroke="#00C2B8" strokeWidth="1.7" />
+      <path d="M5.5 8h4M5.5 11h7" stroke="#00C2B8" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export function Hero() {
   const [lineOne, lineTwo] = splitBrandTagline(BRAND.tagline);
@@ -17,98 +50,115 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-slogan"
-      className="drivo-hero relative overflow-hidden bg-[#101D35] pb-20 pt-10 text-[#F8FAFC] sm:pb-24 sm:pt-14"
+      className="drivo-hero drivo-hero-surface relative flex items-center justify-center overflow-hidden px-4 py-14 text-center text-[#F8FAFC] sm:px-6 sm:py-16"
     >
       <IntroControl />
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="max-w-4xl">
-          <div className="mb-7">
-            <DrivoLockup className="h-9 w-auto text-[#F8FAFC] sm:h-11" />
-          </div>
+      {/* Subtle masked dot grid texture */}
+      <div className="drivo-hero-grid pointer-events-none absolute inset-0" aria-hidden="true" />
 
-          <h1
-            id="hero-slogan"
-            className="font-extrabold tracking-[-0.038em] text-[#F8FAFC]"
-            style={{
-              fontSize: 'clamp(2.55rem, 7.2vw, 5.6rem)',
-              lineHeight: 0.98,
-            }}
-          >
-            <span className="block overflow-hidden pb-1">
-              <span className="drivo-slogan-line-1 block">{lineOne}</span>
-            </span>
-            {lineTwo && (
-              <span className="block overflow-hidden pb-2">
-                <span className="drivo-slogan-line-2 block">{lineTwo}</span>
-              </span>
-            )}
-          </h1>
+      {/* Route path sweeping cleanly behind the lower hero */}
+      <svg
+        viewBox="0 0 1440 460"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[76%] w-full overflow-visible"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d={HERO_ROUTE_PATH}
+          stroke="rgba(248, 250, 252, 0.17)"
+          strokeWidth="2"
+          strokeDasharray="2 10"
+          strokeLinecap="round"
+          className="drivo-route-base"
+        />
+        <path
+          d={HERO_ROUTE_PATH}
+          pathLength={1}
+          stroke="#00C2B8"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          className="drivo-route-path"
+        />
+        <circle
+          cx="60"
+          cy="300"
+          r="5"
+          fill="#101D35"
+          stroke="#00C2B8"
+          strokeWidth="2.5"
+          className="drivo-route-pin"
+        />
+        <circle cx="1380" cy="200" r="6" fill="#00C2B8" className="drivo-route-pin" />
+        <circle
+          cx="1380"
+          cy="200"
+          r="6"
+          fill="none"
+          stroke="#00C2B8"
+          strokeWidth="2"
+          className="drivo-route-ripple"
+        />
+        <circle
+          cx="0"
+          cy="0"
+          r="5.5"
+          fill="#F8FAFC"
+          stroke="#00C2B8"
+          strokeWidth="2.5"
+          className="drivo-route-dot"
+          style={{
+            offsetPath: `path("${HERO_ROUTE_PATH}")`,
+          }}
+        />
+      </svg>
 
-          <p className="drivo-hero-subcopy mt-5 max-w-[65ch] text-[17px] font-medium leading-[1.6] text-[#CBD5E1]">
-            {LANDING_CONTENT.hero.subCopy}
-          </p>
-
-          <SearchCard />
-
-          <ul className="mt-6 grid grid-cols-1 gap-3 text-[15px] font-medium text-[#E2E8F0] sm:grid-cols-3 sm:gap-5">
-            {LANDING_CONTENT.hero.trustPoints.map((point, index) => {
-              const Icon = TRUST_ICONS[index] ?? ShieldCheck;
-              return (
-                <li
-                  key={point}
-                  className="drivo-hero-trust flex items-center gap-2.5"
-                  style={{ '--i': index } as CSSProperties}
-                >
-                  <Icon
-                    className="h-5 w-5 shrink-0 text-[#00C2B8]"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>{point}</span>
-                </li>
-              );
-            })}
-          </ul>
+      <div className="relative z-10 mx-auto w-full max-w-[920px]">
+        <div className="mb-7 flex justify-center">
+          <DrivoLockup className="h-[46px] w-auto text-[#F8FAFC] sm:h-[58px]" />
         </div>
-      </div>
 
-      {/* Route path drawing across the lower hero */}
-      <div className="pointer-events-none mx-auto mt-10 max-w-6xl px-4 sm:px-6" aria-hidden="true">
-        <svg viewBox="0 0 1200 120" className="h-16 w-full overflow-visible sm:h-24" fill="none">
-          <path
-            d={HERO_ROUTE_PATH}
-            stroke="rgba(248, 250, 252, 0.14)"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-          <path
-            d={HERO_ROUTE_PATH}
-            pathLength={1}
-            className="drivo-route-path"
-            stroke="#00C2B8"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          <circle
-            r="5"
-            fill="#F8FAFC"
-            className="drivo-route-dot"
-            style={{
-              offsetPath: `path("${HERO_ROUTE_PATH}")`,
-            }}
-          />
-          <circle cx="1178" cy="40" r="6" fill="#00C2B8" />
-          <circle
-            cx="1178"
-            cy="40"
-            r="14"
-            stroke="#00C2B8"
-            strokeWidth="2"
-            fill="none"
-            className="drivo-route-ripple"
-          />
-        </svg>
+        <h1
+          id="hero-slogan"
+          className="mx-auto font-extrabold tracking-[-0.04em] text-[#F8FAFC]"
+          style={{
+            fontSize: 'clamp(2.5rem, 6.4vw, 4.75rem)',
+            lineHeight: 1.02,
+            textWrap: 'balance',
+          }}
+        >
+          <span className="block overflow-hidden pb-0.5">
+            <span className="drivo-slogan-line-1 block">{lineOne}</span>
+          </span>
+          {lineTwo && (
+            <span className="block overflow-hidden pb-1">
+              <span className="drivo-slogan-line-2 block">{lineTwo}</span>
+            </span>
+          )}
+        </h1>
+
+        <p
+          className="drivo-hero-subcopy mx-auto mt-5 max-w-[540px] text-[17px] font-normal leading-[1.6] text-[#94A3B8] sm:text-[18px]"
+          style={{ textWrap: 'pretty' }}
+        >
+          {LANDING_CONTENT.hero.subCopy}
+        </p>
+
+        <SearchCard />
+
+        <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-7 gap-y-2.5 text-[14px] font-medium text-[#CBD5E1]">
+          {LANDING_CONTENT.hero.trustPoints.map((point, index) => (
+            <li
+              key={point}
+              className="drivo-hero-trust inline-flex items-center gap-2"
+              style={{ '--i': index } as CSSProperties}
+            >
+              <TrustIcon index={index} />
+              <span>{point}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

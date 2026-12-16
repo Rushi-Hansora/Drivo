@@ -1,6 +1,6 @@
 'use client';
 
-import { KeyRound, Laptop, LogOut, Trash2 } from 'lucide-react';
+import { KeyRound, Laptop, LogOut, Sparkles, Trash2 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { RoleGuard } from '@/components/auth/role-guard';
 import { Alert } from '@/components/ui/alert';
@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { ApiClientError, apiFetch } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-store';
 import type { SessionInfo } from '@/lib/auth/types';
+import { getSavedMotionPref, type MotionPref, saveMotionPref } from '@/lib/motion/motion-pref';
 
 function SecurityContent() {
   const { logoutAll } = useAuth();
@@ -26,6 +27,18 @@ function SecurityContent() {
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(true);
   const [sessionError, setSessionError] = useState<string | null>(null);
+  const [motionPref, setMotionPref] = useState<MotionPref>('system');
+  const [motionSavedNote, setMotionSavedNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMotionPref(getSavedMotionPref());
+  }, []);
+
+  function handleMotionPrefChange(next: MotionPref) {
+    setMotionPref(next);
+    saveMotionPref(next);
+    setMotionSavedNote('Animation setting updated for this browser.');
+  }
 
   const loadSessions = useCallback(async () => {
     setLoadingSessions(true);
@@ -191,6 +204,69 @@ function SecurityContent() {
                 </div>
               ))}
             </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Sparkles className="h-4 w-4 text-[#007A74]" />
+            Animation Preference
+          </CardTitle>
+          <CardDescription>
+            Choose whether Drivo follows your operating system setting or overrides motion across transitions.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div
+            role="radiogroup"
+            aria-label="Animation preference"
+            className="grid gap-3 sm:grid-cols-3"
+          >
+            {(
+              [
+                {
+                  value: 'system',
+                  title: 'Follow device',
+                  note: 'Matches OS reduced-motion setting.',
+                },
+                {
+                  value: 'reduced',
+                  title: 'Reduce animations',
+                  note: 'Removes movement, keeping crisp fades.',
+                },
+                {
+                  value: 'full',
+                  title: 'Full animations',
+                  note: 'Enables full transitions everywhere.',
+                },
+              ] as const
+            ).map((option) => {
+              const selected = motionPref === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => handleMotionPrefChange(option.value)}
+                  className={`rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007A74] ${
+                    selected
+                      ? 'border-[#007A74] bg-[#E6FAF8]/60 text-[#101D35]'
+                      : 'border-border bg-background text-[#101D35] hover:bg-muted/40'
+                  }`}
+                >
+                  <p className="text-sm font-bold">{option.title}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{option.note}</p>
+                </button>
+              );
+            })}
+          </div>
+          {motionSavedNote && (
+            <p role="status" className="text-xs font-medium text-[#007A74]">
+              {motionSavedNote}
+            </p>
           )}
         </CardContent>
       </Card>

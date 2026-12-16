@@ -418,3 +418,61 @@ This file maintains an ordered, chronological record of all user prompts and com
   - **Backend Modules (`auth`, `owner`, `admin`, `mail`):** Implemented `POST /api/v1/auth/register-owner`, first-time Owner email-verification trigger creating Admin `Notification` + branded HTML/text emails (`frontend/public/drivo-logo-horizontal.png`), `requireApprovedOwner` (`403 OWNER_NOT_APPROVED`), `GET/PATCH /api/v1/owner/business` (restricted to `CHANGES_REQUESTED`, resets to `PENDING`, notifies Admins), and Admin endpoints (`GET /owner-applications`, `GET /owner-applications/:id`, optimistic `version`-locked `approve`/`request-changes`/`reject` with `409` protection, `GET /notifications`, `PATCH /notifications/:id/read`, `POST /notifications/read-all`).
   - **Frontend & Assets (`frontend/src/`, `frontend/public/illustrations/`):** Extracted the 5 SVG illustrations (`approved`, `changes-requested`, `no-notifications`, `not-approved`, `review-pending`) and horizontal PNG logo; added non-closable `Dialog` (`ui/dialog.tsx`); implemented `/owner/pending` (60s + focus polling, 3-step `PENDING` tracker, `CHANGES_REQUESTED` highlighted-field edit form, first-visit `APPROVED` confirmation), `/owner/rejected`, `/owner` flat workspace, `/admin`, `/admin/owners`, `/admin/owners/[id]`, `/admin/notifications`, and `Navbar` 30s notification bell polling. Removed `(staff)/staff` and `(auth)/accept-invite` UI pages, swapped Staff dev quick-login to `Owner`, and removed duplicate logos inside auth forms.
   - **Documentation & Verification:** Updated `docs/project-requirements.md`, `.agents/rules/backend-architecture.md`, `.agents/rules/frontend-architecture.md`, `docs/implementation-specification.md`, and regenerated `docs/drivo-implementation-specification.pdf`. Added `backend/tests/owner-approval.test.ts` (`39/39` backend tests passing), passed `tsc`/`eslint`/`next build`, and verified live `localhost:5000` + `localhost:3001` endpoints.
+
+
+### 38. Public Landing Stats Backend API, CI `next/font` Fix & Initial Landing Page
+- **Date:** 2026-12-15
+- **Status:** Completed
+- **Prompt:**
+  > Analyze `drivo-landing-master-prompt.md`, develop the landing experience and backend stats API, and resolve the CI `next/font/google` Manrope webpack build error.
+- **Actions / Output:**
+  - Implemented `backend/src/modules/public/` (`GET /api/v1/public/stats`) with privacy-safe live counts (`vehicles`, `owners`, `cities`, `completedTrips`), cache headers, and 120 req/min/IP rate limiting (`tests/public-stats.test.ts`).
+  - Removed the discrete `weight` array from `Manrope(...)` in `frontend/src/app/layout.tsx` so Next.js 15 loads the full `wght@200..800` variable Google Font cleanly on Linux CI runners without crashing `@next/font/dist/google/loader.js`.
+  - Built initial landing modules (`Hero`, `Odometer`, `LiveStats`, `PopularCars`, `WhyDrivo`, `HowItWorks`, `OwnerCta`, `LandingFooter`, `RevealRoot`).
+
+
+### 39. Reference-Grade Landing, Studio `/cars` Showcase, `landing-page-design` SKILL & Motion Architecture
+- **Date:** 2026-12-16
+- **Status:** Completed
+- **Prompt:**
+  > Upgrade the landing page, `/cars` preview, and product motion architecture using `drivo-landing-reference.html`, `drivo-motion-lab.html`, `SKILL.md` (`landing-page-design`), `Drivo-motion-kit (1).zip`, and `drivo-animation-master-prompt.md`, with studio dummy car imagery and full Playwright verification.
+- **Actions / Output:**
+  - **Skills, Rules & Packages:** Installed `.agents/skills/landing-page-design/SKILL.md` and `.agents/rules/motion.md`; extracted reference kit into `docs/motion/`; installed `motion@15.0.3`, `@number-flow/react@0.6.2`, `sonner@2.0.8`, and `tw-animate-css@1.5.0`.
+  - **Scoped Zero-Bloat Motion System:** Removed `Inter`, `Plus_Jakarta_Sans`, and `framer-motion` from root `src/app/layout.tsx` (`/` ships `0 KB` animation JS, route chunk `14.1 kB`); switched `GlobalLoadingOverlay` and `NetworkProgressBar` to CSS transitions; scoped `AppMotionProvider` (`LazyMotion` + `domAnimation` + `<Toaster />`) strictly to `(auth)`, `(customer)`, `(owner)`, `(admin)`, and `/dev/motion`; eliminated infinite background loops from `AuthSlider`.
+  - **Tokens, Primitives & Motion Lab:** Added `src/app/motion.css`, `src/lib/motion/{tokens,motion-pref,use-tab-indicator}.ts`, `ActionButton`, `Collapsible`, `Price`, `HoldCountdown`, `useTabIndicator`, `/account/security` Animation Preference control, and `/dev/motion` Motion Lab strictly HTTP `404`-gated by `src/middleware.ts` unless `MOTION_LAB=1`.
+  - **Reference Landing & Studio `/cars`:** Updated `Navbar` (height 68px, anchor nav, passive scroll shadow), centered radial-spotlight `Hero` (click-safe `IntroControl`, sweeping `1440x460` SVG route, `SearchCard` with city `<datalist>`), `Odometer` gradient columns, `TaglineReveal` (word-by-word WCAG-compliant scroll illumination), `PopularCars` (`hatch`/`suv`/`sedan` vector silhouettes + spinning wheels), `WhyDrivo`, `HowItWorks` (riding `DrivoMark`), `OwnerCta`, `LandingFooter`, and `/cars` 3D studio showcase powered by generated/created `/images/cars/{sedan.jpg,hatchback.svg,ev-suv.svg,suv.svg}`.
+  - **Verified:** Backend `42/42` Vitest tests (`6` suites), `motion-tokens.unit.ts` token parity, `tsc`, `eslint`, `next build` (24 routes), Playwright `15/15` (`1440×900` & `390×844` + `@axe-core/playwright`), `CLS = 0.0025`, and `LCP = 288 ms`.
+
+
+### 40. CodeRabbit Review Hardening, LazyMotion Strict Fix & Performance Cleanup
+- **Date:** 2026-12-16
+- **Status:** Completed
+- **Prompt:**
+  > Fix remaining runtime/animation bugs (`LazyMotion strict`, hero D-draw, pin travel, reload replay) and address all CodeRabbit/review findings without leaving unused packages or idle CPU loops.
+- **Actions / Output:**
+  - Migrated all remaining 11 `framer-motion` / `motion.*` callers (`RoleToggle`, `AuthToast`, `FormError`, `PasswordStrength`, `PrimaryButton`, `Dialog`, `SignupPage`, `(admin)` console) to `m.*` (`motion/react`) + CSS pill transforms, and uninstalled unused `framer-motion` from `frontend/package.json`.
+  - Fixed `DrivoLockup` stroke-draw overlap, browser reload replay (`INTRO_INIT_SCRIPT`), `HowItWorks` pin travel (`left: calc(var(--p, 0) * 100%)`) + idle-free passive scroll listener, `ActionButton` post-unmount timer guard, `MotionLabClient` timer/speed scaling, `PopularCars` filter scroll reset, `AuthSlider` `4.25rem` viewport match, `/cars` query bounds, and `.gitignore` hygiene (`test-results/`, `*.tsbuildinfo`).
+  - Added `tests/motion-and-prahari.unit.ts` (`2/2`) and expanded `tests/landing.spec.ts` to **19/19 Playwright tests**; re-verified backend Vitest (`42/42`), `tsc --noEmit`, `eslint`, and `next build`.
+
+
+### 41. Install Get Shit Done (GSD Core) for Antigravity
+- **Date:** 2026-12-16
+- **Status:** Completed
+- **Prompt:**
+  > Set up Get Shit Done (`GSD`) plugins/tools in Antigravity.
+- **Actions / Output:**
+  - Verified `get-shit-done-cc@1.42.3` is deprecated upstream and installed its active successor `@opengsd/gsd-core` (`GSD Core v1.25.0`) globally for Antigravity (`npx --yes @opengsd/gsd-core@latest --antigravity --global`), installing `73` skills, descriptor-driven `gsd-*` subagents, bundled hooks/guards, `gsd` MCP config, and `~/.gsd/defaults.json` (`runtime: "antigravity"`).
+
+
+### 42. Onboard Drivo Project into GSD (`.planning/`)
+- **Date:** 2026-12-16
+- **Status:** Completed (Ready for `/gsd-discuss-phase 5` or `/gsd-plan-phase 5`)
+- **Prompt:**
+  > Execute next step: perform GSD brownfield onboarding for Drivo with `.planning/` at git repository root (`d:\sem 8 project\.planning`).
+- **Actions / Output:**
+  - Spawned 4 parallel `gsd-codebase-mapper` agents (`tech`, `arch`, `quality`, `concerns`) producing `.planning/codebase/{STACK,INTEGRATIONS,ARCHITECTURE,STRUCTURE,CONVENTIONS,TESTING,CONCERNS}.md`.
+  - Synthesized `Drivo/docs/project-requirements.md`, `Drivo/docs/development-plan.md`, `Drivo/docs/implementation-specification.md`, and codebase findings into `.planning/{config.json,PROJECT.md,REQUIREMENTS.md,ROADMAP.md,STATE.md}` and `.planning/onboarding/SUMMARY.md`.
+  - Recorded Phases `01–04` as completed baseline and mapped remaining v1 MVP scope across Phases `05–12` (starting with Phase 05: Schema Alignment, Authenticated KYC & Media RBAC Hardening).
+
+
+

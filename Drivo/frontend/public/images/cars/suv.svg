@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Slate Rugged SUV studio preview">
+  <defs>
+    <linearGradient id="bg-suv" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EEF3F8"/>
+      <stop offset="100%" stop-color="#DCE4EE"/>
+    </linearGradient>
+    <radialGradient id="floor-suv" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#101D35" stop-opacity="0.30"/>
+      <stop offset="70%" stop-color="#101D35" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#101D35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body-suv" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="#74869E"/>
+      <stop offset="55%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="glass-suv" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E6FAF9"/>
+      <stop offset="100%" stop-color="#7FB8BA"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-suv)"/>
+  <ellipse cx="400" cy="466" rx="318" ry="36" fill="url(#floor-suv)"/>
+  <!-- Spare rear carrier silhouette for SUV feel -->
+  <rect x="92" y="274" width="30" height="106" rx="12" fill="#101D35"/>
+  <!-- Boxy SUV body -->
+  <path d="M122 396 L122 276 C122 258 140 246 168 242 L198 176 C206 164 226 160 258 160 L492 160 C524 160 546 172 574 242 L670 264 C692 270 704 292 704 328 L704 392 C704 404 694 410 676 410 L628 410 A62 62 0 0 0 504 410 L296 410 A62 62 0 0 0 172 410 L138 410 C128 410 122 404 122 396 Z" fill="url(#body-suv)"/>
+  <path d="M210 248 L226 184 L356 184 L356 248 Z" fill="url(#glass-suv)"/>
+  <path d="M372 184 L484 184 C508 184 530 212 548 248 L372 248 Z" fill="url(#glass-suv)"/>
+  <rect x="278" y="382" width="234" height="14" rx="7" fill="#101D35"/>
+  <rect x="646" y="286" width="52" height="26" rx="6" fill="#F8FAFC"/>
+  <rect x="124" y="288" width="20" height="44" rx="5" fill="#F43F5E"/>
+  <!-- Chunky off-road wheels -->
+  <g transform="translate(234 408)">
+    <circle r="58" fill="#0F172A"/>
+    <circle r="35" fill="#CBD5E1"/>
+    <circle r="13" fill="#00C2B8"/>
+    <path d="M-22 0 H22 M0 -22 V22 M-16 -16 L16 16 M16 -16 L-16 16" stroke="#101D35" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(566 408)">
+    <circle r="58" fill="#0F172A"/>
+    <circle r="35" fill="#CBD5E1"/>
+    <circle r="13" fill="#00C2B8"/>
+    <path d="M-22 0 H22 M0 -22 V22 M-16 -16 L16 16 M16 -16 L-16 16" stroke="#101D35" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

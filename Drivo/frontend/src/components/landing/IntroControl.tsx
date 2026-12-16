@@ -1,13 +1,18 @@
 'use client';
 
 import { useEffect } from 'react';
+import { isReducedMotionActive } from '@/lib/motion/motion-pref';
 
 export function IntroControl() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const forceAlways = params.get('intro') === 'always';
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const alreadyPlayed = !forceAlways && sessionStorage.getItem('drivo:intro') === '1';
+    const navEntry = performance.getEntriesByType?.('navigation')?.[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    const isReload = navEntry?.type === 'reload';
+    const reducedMotion = isReducedMotionActive();
+    const alreadyPlayed = !forceAlways && !isReload && sessionStorage.getItem('drivo:intro') === '1';
 
     if (reducedMotion || alreadyPlayed) {
       document.documentElement.dataset.intro = 'done';
@@ -46,7 +51,7 @@ export function IntroControl() {
       finishIntro();
     };
 
-    window.addEventListener('pointerdown', handleUserSkip, { once: true, passive: true });
+    window.addEventListener('click', handleUserSkip, { once: true, passive: true });
     window.addEventListener('keydown', handleUserSkip, { once: true });
 
     const doneTimer = window.setTimeout(() => {
@@ -59,7 +64,7 @@ export function IntroControl() {
 
     return () => {
       window.clearTimeout(doneTimer);
-      window.removeEventListener('pointerdown', handleUserSkip);
+      window.removeEventListener('click', handleUserSkip);
       window.removeEventListener('keydown', handleUserSkip);
     };
   }, []);

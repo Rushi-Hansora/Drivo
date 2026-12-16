@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'motion/react';
 import { AlertCircle } from 'lucide-react';
 import { DRIVO_EASE } from '@/components/motion/motion-primitives';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,7 @@ export function FormError({ id, message, className }: FormErrorProps) {
   return (
     <AnimatePresence initial={false}>
       {message && (
-        <motion.p
+        <m.p
           key={message}
           id={id}
           role="alert"
@@ -30,7 +30,7 @@ export function FormError({ id, message, className }: FormErrorProps) {
         >
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{message}</span>
-        </motion.p>
+        </m.p>
       )}
     </AnimatePresence>
   );

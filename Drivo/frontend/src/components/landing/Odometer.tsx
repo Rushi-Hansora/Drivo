@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
+import { isReducedMotionActive } from '@/lib/motion/motion-pref';
+import { cn } from '@/lib/utils';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const;
 const IN_FORMAT = new Intl.NumberFormat('en-IN');
@@ -10,6 +12,7 @@ interface OdometerProps {
   label: string;
   active: boolean;
   staggerIndex: number;
+  durationMs?: number;
 }
 
 type Slot =
@@ -37,7 +40,7 @@ function easeOutQuart(t: number): number {
   return 1 - Math.pow(1 - t, 4);
 }
 
-export function Odometer({ value, label, active, staggerIndex }: OdometerProps) {
+export function Odometer({ value, label, active, staggerIndex, durationMs }: OdometerProps) {
   const safeTarget = Math.max(0, Math.floor(value));
   const formattedFinal = useMemo(() => IN_FORMAT.format(safeTarget), [safeTarget]);
   const slots = useMemo(() => buildIndianFormattedSlots(safeTarget), [safeTarget]);
@@ -65,9 +68,7 @@ export function Odometer({ value, label, active, staggerIndex }: OdometerProps) 
       });
     };
 
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = isReducedMotionActive();
 
     if (reducedMotion) {
       applyPositions(safeTarget);
@@ -82,7 +83,7 @@ export function Odometer({ value, label, active, staggerIndex }: OdometerProps) 
     }
 
     const fromValue = hasAnimatedOnceRef.current ? prevTargetRef.current : 0;
-    const duration = hasAnimatedOnceRef.current ? 900 : 2200;
+    const duration = durationMs ?? (hasAnimatedOnceRef.current ? 900 : 2200);
     const delay = hasAnimatedOnceRef.current ? 0 : staggerIndex * 140;
 
     if (fromValue === safeTarget && hasAnimatedOnceRef.current) {
@@ -128,7 +129,7 @@ export function Odometer({ value, label, active, staggerIndex }: OdometerProps) 
         window.cancelAnimationFrame(rafId);
       }
     };
-  }, [active, safeTarget, staggerIndex]);
+  }, [active, durationMs, safeTarget, staggerIndex]);
 
   return (
     <div className="inline-flex items-baseline">
@@ -143,10 +144,7 @@ export function Odometer({ value, label, active, staggerIndex }: OdometerProps) 
         {slots.map((slot) => {
           if (slot.type === 'sep') {
             return (
-              <span
-                key={slot.key}
-                className="px-[1px] text-[#101D35] select-none"
-              >
+              <span key={slot.key} className="select-none px-[1px] text-[#101D35]">
                 {slot.char}
               </span>
             );
@@ -155,7 +153,9 @@ export function Odometer({ value, label, active, staggerIndex }: OdometerProps) 
           return (
             <span
               key={slot.key}
-              className="relative inline-block h-[1.24em] w-[0.78em] overflow-hidden rounded-[6px] bg-[#101D35] text-[#F8FAFC] shadow-[inset_0_4px_6px_rgba(0,0,0,0.45),inset_0_-4px_6px_rgba(0,0,0,0.45)]"
+              className={cn(
+                'drivo-odo-col relative inline-block h-[1.24em] w-[0.78em] overflow-hidden rounded-[7px] text-[#F8FAFC]',
+              )}
             >
               <span
                 ref={(el) => {

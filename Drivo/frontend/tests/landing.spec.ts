@@ -198,4 +198,139 @@ test.describe('Landing page behaviors (1440px)', () => {
     await expect(page).toHaveURL(/\/cars\?city=Ahmedabad&from=.+&to=.+/);
     await expect(page.getByRole('heading', { name: 'Cars in Ahmedabad' })).toBeVisible();
   });
+
+  test('tagline word-by-word highlight reveals on scroll', async ({ page }) => {
+    await page.goto('/');
+    const taglineSection = page.locator('#tagline-statement');
+    await expect(taglineSection).not.toHaveClass(/is-in/);
+
+    const lastWord = taglineSection.locator('.drivo-tagline-word').last();
+    expect(await lastWord.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeLessThan(0.65);
+
+    await taglineSection.scrollIntoViewIfNeeded();
+    await expect(taglineSection).toHaveClass(/is-in/);
+    await page.waitForTimeout(1400);
+    expect(await lastWord.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1);
+  });
+
+  test('/cars studio preview renders sample fleet without overflow or a11y errors', async ({ page }) => {
+    await page.goto('/cars?city=Ahmedabad');
+    await expect(page.getByRole('heading', { name: 'Cars in Ahmedabad' })).toBeVisible();
+    await expect(page.locator('article').first()).toBeVisible();
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasOverflow).toBe(false);
+    const results = await new AxeBuilder({ page }).analyze();
+    const seriousOrCritical = results.violations.filter(
+      (v) => v.impact === 'serious' || v.impact === 'critical',
+    );
+    expect(seriousOrCritical).toEqual([]);
+  });
+
+  test('/login and /signup auth routes render without LazyMotion runtime errors or infinite loops', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/login');
+    await expect(page.getByRole('button', { name: /sign in/i }).first()).toBeVisible();
+    await page.getByRole('radio', { name: 'Owner' }).click();
+    await expect(page.getByText('Grow your rental business.')).toBeVisible();
+
+    const infiniteCount = await page.evaluate(() => {
+      return document
+        .getAnimations()
+        .filter((anim) => anim.effect?.getComputedTiming().iterations === Infinity).length;
+    });
+    expect(infiniteCount).toBe(0);
+
+    await page.goto('/signup');
+    await expect(page.getByRole('heading', { name: /create your drivo account/i })).toBeVisible();
+    await page.getByRole('radio', { name: 'Owner' }).click();
+    await expect(page.getByRole('heading', { name: /register your fleet business/i })).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('HowItWorks updates --p on scroll without changing while idle', async ({ page }) => {
+    await page.goto('/?intro=always');
+    const how = page.locator('#how-it-works');
+    await how.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+
+    const p1 = await page
+      .locator('#how-it-works div[style*="--p"]')
+      .first()
+      .evaluate((el) => el.style.getPropertyValue('--p'));
+    expect(Number(p1)).toBeGreaterThan(0);
+
+    await page.waitForTimeout(350);
+    const p2 = await page
+      .locator('#how-it-works div[style*="--p"]')
+      .first()
+      .evaluate((el) => el.style.getPropertyValue('--p'));
+    expect(p2).toBe(p1);
+  });
+
+  test('LiveStats performs at most one mount verification fetch and does not poll rapidly', async ({
+    page,
+  }) => {
+    let clientStatRequests = 0;
+    await page.route('**/api/v1/public/stats', (route) => {
+      clientStatRequests += 1;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            vehicles: 10,
+            owners: 3,
+            cities: 2,
+            completedTrips: 25,
+            generatedAt: new Date().toISOString(),
+          },
+        }),
+      });
+    });
+
+    await page.goto('/');
+    await page.waitForTimeout(1500);
+    if ((await page.getByTestId('live-stats-band').count()) > 0) {
+      expect(clientStatRequests).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('/cars caps oversized query city parameter safely', async ({ page }) => {
+    const hugeCity = 'Ahmedabad'.repeat(20);
+    await page.goto(`/cars?city=${hugeCity}`);
+    const headingText = (await page.locator('h1').textContent()) ?? '';
+    expect(headingText.length).toBeLessThanOrEqual('Cars in '.length + 80);
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasOverflow).toBe(false);
+  });
+
+  test('drivo_motion=full cookie overrides reducedMotion media across page reload', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await context.addCookies([
+      { name: 'drivo_motion', value: 'full', url: `${baseURL ?? 'http://127.0.0.1:3001'}/` },
+    ]);
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
+
+    await page.reload();
+    await page.waitForTimeout(250);
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
+    const sloganOpacity = await page
+      .locator('.drivo-slogan-line-1')
+      .evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(sloganOpacity).toBeLessThan(0.2);
+  });
 });

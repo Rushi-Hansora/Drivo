@@ -1,0 +1,82 @@
+/* ---------- action button states (ActionButton.tsx) ---------- */
+.action-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; height: 46px; padding: 0 1.4rem; border-radius: 999px;
+  background: var(--teal, #00C2B8); color: var(--navy, #101D35); font-weight: 700; transition: transform var(--dur-instant) var(--ease-out), background-color var(--dur-fast); }
+.action-btn:active { transform: scale(var(--press-scale)); }
+.action-btn__icon { width: 0; overflow: hidden; opacity: 0; transition: width var(--dur-fast) var(--ease-out), opacity var(--dur-fast); }
+.action-btn[data-spinner="true"] .action-btn__icon, .action-btn[data-state="success"] .action-btn__icon { width: 20px; opacity: 1; }
+.action-btn__spin, .action-btn__tick { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.action-btn[data-spinner="true"] .action-btn__spin { stroke-dasharray: .28 .72; stroke-dashoffset: 0; transform-origin: center; animation: ab-spin .9s linear infinite; }
+.action-btn[data-state="success"] .action-btn__tick { animation: draw 280ms var(--ease-io) forwards; }
+.action-btn[data-state="error"] { background: #B3261E; color: #fff; }
+@keyframes ab-spin { to { transform: rotate(360deg); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+:root[data-motion="reduced"] .action-btn__spin { animation: none !important; stroke-dasharray: 1 !important; opacity: .6; }
+:root[data-motion="reduced"] .action-btn[data-state="success"] .action-btn__tick { animation: none; stroke-dashoffset: 0; }
+
+/* ---------- success check for confirmation pages ---------- */
+.check-circle { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw var(--dur-moderate) var(--ease-io) forwards; }
+.check-tick { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 200ms var(--ease-out) 260ms forwards; }
+:root[data-motion="reduced"] :is(.check-circle, .check-tick) { animation: none; stroke-dashoffset: 0; }
+
+/* ---------- hold countdown ring ---------- */
+.hold { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; }
+.hold svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.hold__track, .hold__ring { fill: none; stroke-width: 4; }
+.hold__track { stroke: rgb(100 116 139 / .25); }
+.hold__ring { stroke: var(--teal-ink, #007A74); stroke-dasharray: 1; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke var(--dur-base); }
+.hold[data-level="warn"] .hold__ring { stroke: #A15C00; }
+.hold[data-level="urgent"] .hold__ring { stroke: #B3261E; }
+.hold[data-level="urgent"] { animation: hold-attn 600ms var(--ease-out) 1; } /* one pulse, not a loop */
+.hold__time { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .7rem; }
+@keyframes hold-attn { 50% { transform: scale(1.08); } }
+:root[data-motion="reduced"] .hold { animation: none; }
+
+/* ---------- collapse (Collapsible.tsx): grid rows 1fr to 0fr ---------- */
+.collapsible { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--dur-base) var(--ease-io), opacity var(--dur-fast) var(--ease-in); }
+.collapsible[data-open="false"] { grid-template-rows: 0fr; opacity: 0; }
+.collapsible__inner { overflow: hidden; min-height: 0; }
+
+/* ---------- tab indicator (use-tab-indicator.ts) ---------- */
+.tabs { position: relative; display: flex; gap: .25rem; }
+.tabs::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100px; background: var(--teal-ink, #007A74);
+  transform-origin: left; transform: translateX(var(--tab-x, 0px)) scaleX(calc(var(--tab-w, 100) / 100)); transition: transform var(--dur-base) var(--ease-out); }
+
+/* ---------- skeleton: transform shimmer, stops after 6 passes (WCAG 2.2.2) ---------- */
+.skeleton { position: relative; overflow: hidden; border-radius: 8px; background: #E6EBF2; }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); animation: shimmer 1.6s var(--ease-io) 6; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+:root[data-motion="reduced"] .skeleton::after { animation: none; }
+
+/* ---------- dialog with @starting-style (Baseline since Aug 2024) ---------- */
+dialog.sheet { opacity: 0; transform: translateY(var(--move-md)) scale(.98);
+  transition: opacity var(--dur-fast) var(--ease-in), transform var(--dur-fast) var(--ease-in), overlay var(--dur-fast) allow-discrete, display var(--dur-fast) allow-discrete; }
+dialog.sheet[open] { opacity: 1; transform: none; transition-duration: var(--dur-moderate); transition-timing-function: var(--ease-out); }
+@starting-style { dialog.sheet[open] { opacity: 0; transform: translateY(var(--move-md)) scale(.98); } }
+dialog.sheet::backdrop { background: rgb(10 18 36 / 0); transition: background-color var(--dur-base), overlay var(--dur-base) allow-discrete, display var(--dur-base) allow-discrete; }
+dialog.sheet[open]::backdrop { background: rgb(10 18 36 / .55); }
+@starting-style { dialog.sheet[open]::backdrop { background: rgb(10 18 36 / 0); } }
+
+/* ---------- scroll-driven (scrubbed) animation, with a safe fallback ---------- */
+/* Only for motion that follows scroll position (progress bars, header shrink). Reveal-once stays on IntersectionObserver. */
+.read-progress { position: fixed; inset: 0 0 auto 0; height: 3px; background: var(--teal, #00C2B8); transform-origin: left; transform: scaleX(0); }
+@supports (animation-timeline: scroll()) {
+  .read-progress { animation: grow linear both; animation-timeline: scroll(root); animation-duration: 1ms; /* Firefox needs a non-zero duration */ }
+}
+@keyframes grow { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .read-progress { display: none; } }
+
+/* ---------- View Transition classes (used by <ViewTransition> in the layout) ---------- */
+::view-transition-old(.vt-fade-out) { animation: vt-out 120ms var(--ease-in) both; }
+::view-transition-new(.vt-fade-in)  { animation: vt-in 200ms var(--ease-out) 120ms both; }
+::view-transition-old(.vt-forward-out) { animation: vt-out 150ms var(--ease-in) both, vt-left 320ms var(--ease-io) both; }
+::view-transition-new(.vt-forward-in)  { animation: vt-in 200ms var(--ease-out) 100ms both, vt-from-right 320ms var(--ease-io) both; }
+::view-transition-old(.vt-back-out) { animation: vt-out 150ms var(--ease-in) both, vt-right 320ms var(--ease-io) both; }
+::view-transition-new(.vt-back-in)  { animation: vt-in 200ms var(--ease-out) 100ms both, vt-from-left 320ms var(--ease-io) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+@keyframes vt-left { to { transform: translateX(-40px); } }
+@keyframes vt-right { to { transform: translateX(40px); } }
+@keyframes vt-from-right { from { transform: translateX(40px); } }
+@keyframes vt-from-left { from { transform: translateX(-40px); } }
+:root[data-motion="reduced"] ::view-transition-group(*), :root[data-motion="reduced"] ::view-transition-old(*), :root[data-motion="reduced"] ::view-transition-new(*) { animation-duration: 1ms !important; animation-delay: 0s !important; }

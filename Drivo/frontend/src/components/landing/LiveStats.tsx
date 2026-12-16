@@ -68,7 +68,7 @@ export function LiveStats({ initialData }: LiveStatsProps) {
     }
   }, [data?.generatedAt]);
 
-  // Section 6.4: if the API fails, hide the numbers band completely (never invent values)
+  // If stats API fails or returns null, omit the band completely (never fabricate numbers)
   if (isError || !data) {
     return null;
   }
@@ -77,26 +77,31 @@ export function LiveStats({ initialData }: LiveStatsProps) {
     <section
       aria-labelledby="live-stats-heading"
       data-testid="live-stats-band"
-      className="border-b border-[#E2E8F0] bg-[#F8FAFC] py-14 sm:py-16"
+      className="border-b border-[#E2E8F0] bg-[#F8FAFC] py-16 sm:py-20"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id="live-stats-heading"
-            className="font-extrabold tracking-tight text-[#101D35]"
-            style={{ fontSize: 'clamp(1.9rem, 3.8vw, 3rem)' }}
-          >
-            {LANDING_CONTENT.numbers.title}
-          </h2>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2
+              id="live-stats-heading"
+              className="font-extrabold tracking-tight text-[#101D35]"
+              style={{ fontSize: 'clamp(1.75rem, 3.4vw, 2.65rem)', textWrap: 'balance' }}
+            >
+              {LANDING_CONTENT.numbers.title}
+            </h2>
+            <p className="mt-2 max-w-[54ch] text-[16px] leading-[1.6] text-[#64748B]">
+              {LANDING_CONTENT.numbers.subtitle}
+            </p>
+          </div>
 
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#101D35]">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#101D35]">
             <span
-              className="drivo-live-dot h-2 w-2 rounded-full bg-[#00C2B8]"
+              className="drivo-live-dot relative h-2 w-2 rounded-full bg-[#00C2B8]"
               aria-hidden="true"
             />
             <span>{LANDING_CONTENT.numbers.badge}</span>
             {updatedLabel && (
-              <span className="text-[15px] font-medium text-[#64748B]">
+              <span className="text-[13px] font-medium text-[#64748B]">
                 Updated {updatedLabel}
               </span>
             )}
@@ -105,14 +110,14 @@ export function LiveStats({ initialData }: LiveStatsProps) {
 
         <div
           ref={gridRef}
-          className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
         >
           {LANDING_CONTENT.numbers.items.map((item, idx) => {
             const metricValue = data[item.key];
             return (
               <div
                 key={item.key}
-                className="rounded-2xl border border-[#E2E8F0] bg-white p-6"
+                className="rounded-[20px] border border-[#E2E8F0] bg-white p-6"
               >
                 <Odometer
                   value={metricValue}
@@ -121,7 +126,7 @@ export function LiveStats({ initialData }: LiveStatsProps) {
                   staggerIndex={idx}
                 />
                 <p className="mt-4 text-base font-bold text-[#101D35]">{item.label}</p>
-                <p className="mt-1 text-[15px] leading-[1.6] text-[#64748B]">{item.note}</p>
+                <p className="mt-1 text-[14px] leading-[1.55] text-[#64748B]">{item.note}</p>
               </div>
             );
           })}

@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { m } from 'motion/react';
 import {
   ArrowLeft,
   Building2,
@@ -475,7 +475,7 @@ function AdminOwnerDetailContent() {
               ) : (
                 <div className="divide-y divide-[#E2E8F0]">
                   {detail.reviewEvents.map((ev, idx) => (
-                    <motion.div
+                    <m.div
                       key={ev.id}
                       initial={{ opacity: 0, y: 4 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -495,7 +495,7 @@ function AdminOwnerDetailContent() {
                       {ev.fields.length > 0 && (
                         <p className="text-xs text-[#007A74]">Fields: {ev.fields.join(', ')}</p>
                       )}
-                    </motion.div>
+                    </m.div>
                   ))}
                 </div>
               )}

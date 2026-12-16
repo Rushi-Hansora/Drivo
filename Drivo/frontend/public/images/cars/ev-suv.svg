@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Electric Teal Crossover SUV studio preview">
+  <defs>
+    <linearGradient id="bg-ev" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EAF5F6"/>
+      <stop offset="100%" stop-color="#D4EBEC"/>
+    </linearGradient>
+    <radialGradient id="floor-ev" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#101D35" stop-opacity="0.28"/>
+      <stop offset="70%" stop-color="#101D35" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#101D35" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body-ev" x1="0" y1="0" x2="1" y2="0.85">
+      <stop offset="0%" stop-color="#14DFD4"/>
+      <stop offset="50%" stop-color="#00C2B8"/>
+      <stop offset="100%" stop-color="#008982"/>
+    </linearGradient>
+    <linearGradient id="glass-ev" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E345D"/>
+      <stop offset="100%" stop-color="#0A1224"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-ev)"/>
+  <ellipse cx="400" cy="462" rx="315" ry="35" fill="url(#floor-ev)"/>
+  <!-- Cladding base -->
+  <path d="M122 396 L122 318 C124 294 146 280 184 268 L236 202 C250 186 276 180 326 180 L504 180 C542 180 572 198 608 258 L676 280 C696 286 706 308 706 338 L706 392 C706 404 694 410 676 410 L628 410 A60 60 0 0 0 508 410 L292 410 A60 60 0 0 0 172 410 L138 410 C126 410 122 404 122 396 Z" fill="url(#body-ev)"/>
+  <!-- Contrast roof rail & side skirt -->
+  <path d="M236 186 L526 186" stroke="#101D35" stroke-width="8" stroke-linecap="round"/>
+  <path d="M276 382 L526 382" stroke="#101D35" stroke-width="14" stroke-linecap="round"/>
+  <!-- Windows -->
+  <path d="M242 266 L278 202 L392 202 L392 268 L228 268 Z" fill="url(#glass-ev)"/>
+  <path d="M408 202 L508 202 C538 204 568 228 592 266 L408 268 Z" fill="url(#glass-ev)"/>
+  <!-- Light bar & taillight -->
+  <path d="M622 292 L698 302 L694 318 L624 310 Z" fill="#F8FAFC"/>
+  <path d="M124 300 L166 308 L162 328 L122 322 Z" fill="#FB7185"/>
+  <!-- Alloy wheels -->
+  <g transform="translate(232 408)">
+    <circle r="56" fill="#0F172A"/>
+    <circle r="38" fill="#E2E8F0"/>
+    <circle r="12" fill="#101D35"/>
+    <path d="M-26 0 H26 M0 -26 V26 M-18 -18 L18 18 M18 -18 L-18 18" stroke="#007A74" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(568 408)">
+    <circle r="56" fill="#0F172A"/>
+    <circle r="38" fill="#E2E8F0"/>
+    <circle r="12" fill="#101D35"/>
+    <path d="M-26 0 H26 M0 -26 V26 M-18 -18 L18 18 M18 -18 L-18 18" stroke="#007A74" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { m } from 'motion/react';
 import {
   Bell,
   Building2,
@@ -184,7 +184,7 @@ function AdminOverviewContent() {
             {countItems.map((item, idx) => {
               const Icon = item.Icon;
               return (
-                <motion.div
+                <m.div
                   key={item.label}
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -203,7 +203,7 @@ function AdminOverviewContent() {
                       </CardContent>
                     </Card>
                   </Link>
-                </motion.div>
+                </m.div>
               );
             })}
           </div>

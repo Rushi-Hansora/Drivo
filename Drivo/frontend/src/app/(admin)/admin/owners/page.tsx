@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'framer-motion';
+import { m } from 'motion/react';
 import {
   CheckCircle2,
   Clock,
@@ -178,9 +178,8 @@ function AdminOwnersListContent() {
               <span>{tab.label}</span>
               <span className="ml-1.5 text-xs text-[#64748B]">({counts[tab.id]})</span>
               {selected && (
-                <motion.span
-                  layoutId="admin-owners-tab-underline"
-                  transition={{ duration: 0.2 }}
+                <span
+                  aria-hidden="true"
                   className="absolute inset-x-0 bottom-0 h-0.5 bg-[#00C2B8]"
                 />
               )}
@@ -264,7 +263,7 @@ function AdminOwnersListContent() {
           {/* Mobile Cards */}
           <div className="space-y-3 md:hidden">
             {data.applications.map((item, idx) => (
-              <motion.div
+              <m.div
                 key={item.id}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -299,7 +298,7 @@ function AdminOwnersListContent() {
                     </div>
                   </CardContent>
                 </Card>
-              </motion.div>
+              </m.div>
             ))}
           </div>
 
