@@ -2,12 +2,14 @@
 
 import { Building2, Car } from 'lucide-react';
 import { type KeyboardEvent, useRef } from 'react';
+import { BRAND } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 import type { AuthPanelMode } from '@/types/auth';
 
 interface RoleToggleProps {
   value: AuthPanelMode;
   onChange: (mode: AuthPanelMode) => void;
+  flowLabel?: string;
   disabled?: boolean;
   className?: string;
 }
@@ -32,7 +34,13 @@ const OPTIONS: ReadonlyArray<{
   },
 ];
 
-export function RoleToggle({ value, onChange, disabled = false, className }: RoleToggleProps) {
+export function RoleToggle({
+  value,
+  onChange,
+  flowLabel = 'sign in',
+  disabled = false,
+  className,
+}: RoleToggleProps) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -96,7 +104,7 @@ export function RoleToggle({ value, onChange, disabled = false, className }: Rol
                 'relative flex min-h-[42px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors duration-200',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007A74] focus-visible:ring-offset-1',
                 'disabled:cursor-not-allowed disabled:opacity-60',
-                isSelected ? 'text-[#101D35]' : 'text-[#64748B] hover:text-[#101D35]',
+                isSelected ? 'text-[#101D35]' : 'text-[#475569] hover:text-[#101D35]',
               )}
             >
               <span className="relative z-10 inline-flex items-center gap-2">
@@ -109,8 +117,8 @@ export function RoleToggle({ value, onChange, disabled = false, className }: Rol
       </div>
       <span className="sr-only" aria-live="polite">
         {value === 'owner'
-          ? 'Owner view selected: Grow your rental business.'
-          : 'Customer view selected: Your Journey, Your Ride.'}
+          ? `Owner ${flowLabel}: Grow your rental business.`
+          : `Customer ${flowLabel}: ${BRAND.tagline}`}
       </span>
     </div>
   );

@@ -1,17 +1,21 @@
 'use client';
 
-import { AnimatePresence, m } from 'motion/react';
-import Image from 'next/image';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   type ReactNode,
+  type RefObject,
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
+  useState,
 } from 'react';
+import { Auth3DPanel, type PanelCopy } from '@/components/auth/auth-3d-panel';
 import { RoleToggle } from '@/components/auth/role-toggle';
-import { DRIVO_EASE } from '@/components/motion/motion-primitives';
+import { BRAND } from '@/lib/brand';
+import { runAuthRoleTurn } from '@/lib/motion/auth-gsap';
 import { cn } from '@/lib/utils';
 import type { AuthPanelMode } from '@/types/auth';
 
@@ -20,19 +24,19 @@ interface AuthModeContextValue {
   setMode: (nextMode: AuthPanelMode) => void;
   buildAuthHref: (targetPath: string) => string;
   isSecurityView: boolean;
+  roleSwitchSeq: number;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  cancelRoleTurn: () => void;
 }
 
 const AuthModeContext = createContext<AuthModeContextValue | null>(null);
 
 const TOGGLE_ROUTES = new Set(['/login', '/signup', '/register']);
 
-const PANEL_COPY: Record<
-  AuthPanelMode | 'security',
-  { heading: string; subtext: string; badge: string }
-> = {
+const PANEL_COPY: Record<AuthPanelMode | 'security', PanelCopy> = {
   customer: {
     badge: 'Customer Portal',
-    heading: 'Your Journey, Your Ride.',
+    heading: BRAND.tagline,
     subtext: 'Find and rent the right car for every trip.',
   },
   owner: {
@@ -55,6 +59,9 @@ export function useAuthMode(): AuthModeContextValue {
       setMode: () => {},
       buildAuthHref: (targetPath) => targetPath,
       isSecurityView: false,
+      roleSwitchSeq: 0,
+      headingRef: { current: null },
+      cancelRoleTurn: () => {},
     };
   }
   return ctx;
@@ -73,15 +80,62 @@ export function AuthSlider({ children }: AuthSliderProps) {
   const rawAs = searchParams.get('as');
   const mode: AuthPanelMode = rawAs === 'owner' ? 'owner' : 'customer';
 
+  const [visualMode, setVisualMode] = useState<AuthPanelMode>(mode);
+  const [roleSwitchSeq, setRoleSwitchSeq] = useState(0);
+
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const panelCardRef = useRef<HTMLDivElement | null>(null);
+  const cancelTurnRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (!cancelTurnRef.current) {
+      setVisualMode(mode);
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    return () => {
+      cancelTurnRef.current?.();
+      cancelTurnRef.current = null;
+    };
+  }, []);
+
+  const cancelRoleTurn = useCallback(() => {
+    if (cancelTurnRef.current) {
+      cancelTurnRef.current();
+      cancelTurnRef.current = null;
+    }
+    setVisualMode(mode);
+  }, [mode]);
+
   const setMode = useCallback(
     (nextMode: AuthPanelMode) => {
       if (nextMode === mode) {
         return;
       }
+
+      cancelTurnRef.current?.();
+      cancelTurnRef.current = null;
+
       const nextParams = new URLSearchParams(searchParams.toString());
       nextParams.set('as', nextMode);
       const query = nextParams.toString();
       router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+
+      setRoleSwitchSeq((seq) => seq + 1);
+
+      void runAuthRoleTurn({
+        target: panelCardRef.current,
+        onMidpoint: () => setVisualMode(nextMode),
+        onComplete: () => {
+          cancelTurnRef.current = null;
+          window.requestAnimationFrame(() => {
+            headingRef.current?.focus({ preventScroll: true });
+          });
+        },
+      }).then((cancelFn) => {
+        cancelTurnRef.current = cancelFn;
+      });
     },
     [mode, pathname, router, searchParams],
   );
@@ -105,189 +159,83 @@ export function AuthSlider({ children }: AuthSliderProps) {
       setMode,
       buildAuthHref,
       isSecurityView,
+      roleSwitchSeq,
+      headingRef,
+      cancelRoleTurn,
     }),
-    [buildAuthHref, isSecurityView, mode, setMode],
+    [buildAuthHref, cancelRoleTurn, isSecurityView, mode, roleSwitchSeq, setMode],
   );
 
   const slideOwner = !isSecurityView && mode === 'owner';
-  const activeCopyKey: AuthPanelMode | 'security' = isSecurityView ? 'security' : mode;
+  const activeCopyKey: AuthPanelMode | 'security' = isSecurityView ? 'security' : visualMode;
   const activeCopy = PANEL_COPY[activeCopyKey];
+  const toggleFlowLabel = pathname.startsWith('/signup') ? 'registration' : 'sign in';
 
   return (
     <AuthModeContext.Provider value={contextValue}>
-      <div className="relative flex min-h-[calc(100dvh-4.25rem)] w-full items-center justify-center overflow-hidden bg-[#F8FAFC] px-3 py-4 sm:px-6 sm:py-6 lg:h-[calc(100dvh-4.25rem)] lg:py-5">
-        {/* Responsive atmospheric ambient washes built from Drivo's 4 brand colors */}
+      <div className="relative flex min-h-[calc(100dvh-4.25rem)] w-full items-center justify-center bg-[#F8FAFC] px-3 py-5 sm:px-6 sm:py-8">
+        {/* Flat slate/navy ambient backdrop accents inside clipped non-scrolling wrapper */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden"
         >
-          <m.div
-            animate={{
-              x: slideOwner ? 24 : -24,
-              y: slideOwner ? 18 : -14,
-              scale: slideOwner ? 1.06 : 1,
-              opacity: slideOwner ? 0.34 : 0.42,
-            }}
-            transition={{
-              duration: 0.65,
-              ease: DRIVO_EASE,
-            }}
-            className="absolute -left-24 -top-28 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(0,194,184,0.42)_0%,rgba(0,194,184,0)_72%)] blur-2xl"
+          <div
+            className={cn(
+              'absolute -left-24 -top-28 h-[380px] w-[380px] rounded-full bg-[#00C2B8]/12 transition-transform duration-[520ms] ease-[var(--ease-out)] motion-reduce:transition-none',
+              slideOwner ? 'translate-x-6 translate-y-4 scale-105' : '-translate-x-4 -translate-y-2',
+            )}
           />
-
-          <m.div
-            animate={{
-              x: slideOwner ? -24 : 24,
-              y: slideOwner ? -18 : 14,
-              scale: slideOwner ? 0.96 : 1.04,
-              opacity: slideOwner ? 0.42 : 0.28,
-            }}
-            transition={{
-              duration: 0.65,
-              ease: DRIVO_EASE,
-            }}
-            className="absolute -bottom-28 -right-24 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(16,29,53,0.34)_0%,rgba(16,29,53,0)_72%)] blur-2xl"
-          />
-
-          <m.div
-            animate={{
-              x: slideOwner ? -18 : 18,
-              y: slideOwner ? -10 : 10,
-              opacity: slideOwner ? 0.28 : 0.22,
-            }}
-            transition={{
-              duration: 0.65,
-              ease: DRIVO_EASE,
-            }}
-            className="absolute left-1/3 top-1/4 h-[340px] w-[340px] rounded-full bg-[radial-gradient(circle,rgba(100,116,139,0.24)_0%,rgba(0,194,184,0.14)_45%,rgba(248,250,252,0)_75%)] blur-2xl"
-          />
-
-          <m.div
-            animate={{
-              backgroundColor: slideOwner
-                ? 'rgba(16, 29, 53, 0.05)'
-                : 'rgba(0, 194, 184, 0.04)',
-            }}
-            transition={{ duration: 0.65, ease: DRIVO_EASE }}
-            className="absolute inset-0"
+          <div
+            className={cn(
+              'absolute -bottom-28 -right-24 h-[420px] w-[420px] rounded-full bg-[#101D35]/8 transition-transform duration-[520ms] ease-[var(--ease-out)] motion-reduce:transition-none',
+              slideOwner ? '-translate-x-6 -translate-y-4' : 'translate-x-4 translate-y-2',
+            )}
           />
         </div>
 
-        {/* Centered compact split card box with rounded corners */}
-        <m.div
-          initial={{ opacity: 0, y: 18, scale: 0.985 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.36, ease: DRIVO_EASE }}
-          className="relative z-10 w-full max-w-[940px] overflow-hidden rounded-[26px] border border-[#101D35]/10 bg-white/95 shadow-[0_24px_64px_-16px_rgba(16,29,53,0.20)] backdrop-blur-md lg:h-[min(640px,calc(100dvh-5.5rem))]"
-        >
-          <div className="flex flex-col-reverse overflow-hidden lg:h-full lg:flex-row">
-            {/* Form Column (scrolls internally when content exceeds box height) */}
+        {/* Centered split card: grows with content so outer page scrolls on short screens */}
+        <div className="relative z-10 w-full max-w-[940px] overflow-hidden rounded-[26px] border border-[#101D35]/10 bg-white shadow-[0_24px_64px_-16px_rgba(16,29,53,0.18)]">
+          <div className="flex flex-col-reverse lg:flex-row">
+            {/* Form Column — immediately visible & interactive at opacity: 1 */}
             <section
               aria-label="Authentication form"
               className={cn(
-                'drivo-scroll w-full bg-white px-5 py-5 sm:px-7 sm:py-6 lg:h-full lg:w-1/2 lg:flex-none lg:overflow-y-auto lg:px-8 lg:py-7',
-                'lg:transition-transform lg:duration-[600ms] lg:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:lg:transition-none',
+                'w-full bg-white px-5 py-6 sm:px-8 sm:py-7 lg:w-1/2 lg:flex-none lg:px-9 lg:py-8',
+                'lg:transition-transform lg:duration-[520ms] lg:ease-[var(--ease-out)] motion-reduce:lg:transition-none',
                 slideOwner ? 'lg:translate-x-full' : 'lg:translate-x-0',
               )}
             >
-              <div className="mx-auto flex min-h-full w-full max-w-[390px] flex-col justify-center space-y-4">
-                {!isSecurityView && <RoleToggle value={mode} onChange={setMode} />}
-                <m.div
-                  key={pathname}
-                  initial={{ opacity: 0, y: 12, x: slideOwner ? 14 : -14 }}
-                  animate={{ opacity: 1, y: 0, x: 0 }}
-                  transition={{ duration: 0.28, ease: DRIVO_EASE }}
+              <div className="mx-auto flex h-full w-full max-w-[390px] flex-col justify-center space-y-4">
+                {!isSecurityView && (
+                  <RoleToggle value={mode} onChange={setMode} flowLabel={toggleFlowLabel} />
+                )}
+                <div
+                  key={`${pathname}-${mode}`}
+                  className={slideOwner ? 'drivo-auth-step-forward' : 'drivo-auth-step-back'}
                 >
                   {children}
-                </m.div>
+                </div>
               </div>
             </section>
 
-            {/* Artwork Column (inset rounded frame inside the split box) */}
+            {/* 3D Decorative Illustration Column */}
             <aside
               aria-label={activeCopy.badge}
               className={cn(
-                'w-full bg-white p-2.5 sm:p-3 lg:h-full lg:w-1/2 lg:flex-none',
-                'lg:transition-transform lg:duration-[600ms] lg:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:lg:transition-none',
+                'w-full bg-white p-2.5 sm:p-3 lg:w-1/2 lg:flex-none',
+                'lg:transition-transform lg:duration-[520ms] lg:ease-[var(--ease-out)] motion-reduce:lg:transition-none',
                 slideOwner ? 'lg:-translate-x-full' : 'lg:translate-x-0',
               )}
             >
-              <div className="relative h-44 w-full overflow-hidden rounded-[18px] bg-[#101D35] text-[#F8FAFC] sm:h-52 lg:h-full">
-                {/* Preloaded Customer Artwork */}
-                <Image
-                  src="/auth/customer.jpg"
-                  alt="Happy family riding in a Drivo teal SUV along a scenic coastal highway"
-                  fill
-                  priority
-                  sizes="(max-width: 1023px) 100vw, 460px"
-                  className={cn(
-                    'object-cover object-[center_35%] transition-all duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                    !isSecurityView && mode === 'customer'
-                      ? 'scale-100 opacity-100'
-                      : 'scale-105 opacity-0',
-                  )}
-                />
-
-                {/* Preloaded Owner Artwork */}
-                <Image
-                  src="/auth/owner.jpg"
-                  alt="Drivo rental fleet partner standing beside rental vehicles at a modern office"
-                  fill
-                  priority
-                  sizes="(max-width: 1023px) 100vw, 460px"
-                  className={cn(
-                    'object-cover object-[center_20%] transition-all duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                    !isSecurityView && mode === 'owner'
-                      ? 'scale-100 opacity-100'
-                      : 'scale-105 opacity-0',
-                  )}
-                />
-
-                {/* Security Flows Artwork (forgot / reset / verify / accept-invite) */}
-                {isSecurityView && (
-                  <Image
-                    src="/auth/security.jpg"
-                    alt="Drivo teal electric sedan with keyless shield protection outside a rental hub"
-                    fill
-                    priority
-                    sizes="(max-width: 1023px) 100vw, 460px"
-                    className="object-cover object-center opacity-100"
-                  />
-                )}
-
-                {/* Bottom navy scrim keeps faces clear while guaranteeing crisp text contrast */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101D35] via-[#101D35]/45 to-[#101D35]/10"
-                />
-
-                <div className="relative z-10 flex h-full flex-col justify-end p-4 sm:p-5 lg:p-6">
-                  <AnimatePresence mode="wait">
-                    <m.div
-                      key={activeCopyKey}
-                      initial={{ opacity: 0, x: slideOwner ? -16 : 16, y: 6 }}
-                      animate={{ opacity: 1, x: 0, y: 0 }}
-                      exit={{ opacity: 0, x: slideOwner ? 14 : -14, y: -4 }}
-                      transition={{ duration: 0.32, ease: DRIVO_EASE }}
-                      className="max-w-sm space-y-1.5"
-                    >
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00C2B8]/40 bg-[#101D35]/85 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#00C2B8] backdrop-blur-sm">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#00C2B8]" aria-hidden="true" />
-                        {activeCopy.badge}
-                      </span>
-                      <h2 className="font-heading text-lg font-bold tracking-tight text-[#F8FAFC] sm:text-xl lg:text-2xl">
-                        {activeCopy.heading}
-                      </h2>
-                      <p className="text-xs leading-relaxed text-[#F8FAFC]/85 sm:text-[13px]">
-                        {activeCopy.subtext}
-                      </p>
-                    </m.div>
-                  </AnimatePresence>
-                </div>
-              </div>
+              <Auth3DPanel
+                visualMode={visualMode}
+                isSecurityView={isSecurityView}
+                activeCopy={activeCopy}
+                panelCardRef={panelCardRef}
+              />
             </aside>
           </div>
-        </m.div>
+        </div>
       </div>
     </AuthModeContext.Provider>
   );

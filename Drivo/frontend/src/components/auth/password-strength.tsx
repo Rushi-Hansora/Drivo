@@ -1,6 +1,5 @@
 'use client';
 
-import { m } from 'motion/react';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { evaluatePassword } from '@/lib/auth/auth-validation';
 import { cn } from '@/lib/utils';
@@ -65,12 +64,10 @@ export function PasswordStrength({ password, email, className }: PasswordStrengt
 
       <ul className="mt-3 grid gap-1.5 sm:grid-cols-2" aria-label="Password requirements">
         {evaluation.checks.map((rule) => (
-          <m.li
+          <li
             key={rule.id}
-            animate={{ scale: rule.passed ? [1, 1.03, 1] : 1 }}
-            transition={{ duration: 0.2 }}
             className={cn(
-              'flex items-center gap-1.5 text-xs transition-colors duration-150',
+              'flex items-center gap-1.5 text-xs transition-[color,transform] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none',
               rule.passed ? 'font-medium text-[#15803D]' : 'text-[#64748B]',
             )}
           >
@@ -80,7 +77,7 @@ export function PasswordStrength({ password, email, className }: PasswordStrengt
               <Circle className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" aria-hidden="true" />
             )}
             <span>{rule.label}</span>
-          </m.li>
+          </li>
         ))}
       </ul>
     </div>

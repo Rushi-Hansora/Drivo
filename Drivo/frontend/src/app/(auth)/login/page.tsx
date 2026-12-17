@@ -32,7 +32,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, isInitializing, login, devLogin } = useAuth();
-  const { mode, buildAuthHref } = useAuthMode();
+  const { mode, buildAuthHref, roleSwitchSeq, headingRef, cancelRoleTurn } = useAuthMode();
 
   const reason = searchParams.get('reason');
   const nextParam = searchParams.get('next');
@@ -44,6 +44,7 @@ function LoginForm() {
   const {
     register,
     handleSubmit,
+    resetField,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -60,6 +61,13 @@ function LoginForm() {
       router.replace(resolvePostLoginRedirect(nextParam, user.role));
     }
   }, [isInitializing, nextParam, reason, router, user]);
+
+  useEffect(() => {
+    if (roleSwitchSeq > 0) {
+      resetField('password', { defaultValue: '' });
+      setServerError(null);
+    }
+  }, [resetField, roleSwitchSeq]);
 
   useEffect(() => {
     if (retryCountdown <= 0) {
@@ -81,6 +89,7 @@ function LoginForm() {
       const loggedInUser = await login(values.email, values.password);
       router.replace(resolvePostLoginRedirect(nextParam, loggedInUser.role));
     } catch (err) {
+      cancelRoleTurn();
       if (err instanceof ApiClientError) {
         if (err.status === 429 || err.code === 'RATE_LIMITED') {
           const waitSec = err.retryAfterSeconds ?? 60;
@@ -135,6 +144,7 @@ function LoginForm() {
       const loggedInUser = await devLogin(role);
       router.replace(resolvePostLoginRedirect(nextParam, loggedInUser.role));
     } catch (err) {
+      cancelRoleTurn();
       if (err instanceof ApiClientError) {
         setServerError({ code: err.code, message: err.message });
       } else {
@@ -164,7 +174,7 @@ function LoginForm() {
 
   return (
     <div className="w-full">
-      <AuthHeader title={headerTitle} subtitle={headerSubtitle} />
+      <AuthHeader title={headerTitle} subtitle={headerSubtitle} headingRef={headingRef} />
 
       <div className="mt-3 space-y-2.5">
         {reason === 'session_ended' && (

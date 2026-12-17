@@ -1,8 +1,6 @@
 'use client';
 
-import { AnimatePresence, m } from 'motion/react';
 import { AlertCircle } from 'lucide-react';
-import { DRIVO_EASE } from '@/components/motion/motion-primitives';
 import { cn } from '@/lib/utils';
 
 interface FormErrorProps {
@@ -13,25 +11,21 @@ interface FormErrorProps {
 
 export function FormError({ id, message, className }: FormErrorProps) {
   return (
-    <AnimatePresence initial={false}>
+    <div className="min-h-[1.25rem]">
       {message && (
-        <m.p
+        <p
           key={message}
           id={id}
           role="alert"
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.18, ease: DRIVO_EASE }}
           className={cn(
-            'mt-1.5 flex items-start gap-1.5 text-xs font-medium text-[#DC2626]',
+            'drivo-auth-error-enter mt-1 flex items-start gap-1.5 text-xs font-medium text-[#DC2626]',
             className,
           )}
         >
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{message}</span>
-        </m.p>
+        </p>
       )}
-    </AnimatePresence>
+    </div>
   );
 }

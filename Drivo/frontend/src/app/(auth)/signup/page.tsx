@@ -1,13 +1,11 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { m } from 'motion/react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, MailCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { DRIVO_EASE } from '@/components/motion/motion-primitives';
 import { AuthFooter } from '@/components/auth/auth-footer';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthInput } from '@/components/auth/auth-input';
@@ -40,13 +38,17 @@ type SubmittedState =
 function SignupContent() {
   const router = useRouter();
   const { user, isInitializing } = useAuth();
-  const { mode, buildAuthHref } = useAuthMode();
+  const { mode, buildAuthHref, roleSwitchSeq, headingRef, cancelRoleTurn } = useAuthMode();
 
   const [submitted, setSubmitted] = useState<SubmittedState | null>(null);
   const [ownerStep, setOwnerStep] = useState<1 | 2>(1);
+  const [stepDirection, setStepDirection] = useState<'forward' | 'back' | null>(null);
   const [customerError, setCustomerError] = useState<string | null>(null);
   const [ownerError, setOwnerError] = useState<string | null>(null);
   const [customerRetryCountdown, setCustomerRetryCountdown] = useState<number>(0);
+
+  const ownerStep1HeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const ownerStep2HeadingRef = useRef<HTMLHeadingElement | null>(null);
 
   const customerForm = useForm<CustomerSignupValues>({
     resolver: zodResolver(customerSignupSchema),
@@ -97,6 +99,17 @@ function SignupContent() {
   }, [isInitializing, router, user]);
 
   useEffect(() => {
+    if (roleSwitchSeq > 0) {
+      customerForm.resetField('password', { defaultValue: '' });
+      customerForm.resetField('confirmPassword', { defaultValue: '' });
+      ownerStep1Form.resetField('password', { defaultValue: '' });
+      ownerStep1Form.resetField('confirmPassword', { defaultValue: '' });
+      setCustomerError(null);
+      setOwnerError(null);
+    }
+  }, [customerForm, ownerStep1Form, roleSwitchSeq]);
+
+  useEffect(() => {
     if (customerRetryCountdown <= 0) {
       return undefined;
     }
@@ -121,6 +134,7 @@ function SignupContent() {
         message: result.message,
       });
     } catch (err) {
+      cancelRoleTurn();
       if (err instanceof ApiClientError) {
         if (err.status === 429 || err.code === 'RATE_LIMITED') {
           const waitSec = err.retryAfterSeconds ?? 60;
@@ -141,13 +155,26 @@ function SignupContent() {
 
   function onOwnerStep1Valid() {
     setOwnerError(null);
+    setStepDirection('forward');
     setOwnerStep(2);
+    window.requestAnimationFrame(() => {
+      ownerStep2HeadingRef.current?.focus({ preventScroll: true });
+    });
+  }
+
+  function goBackToOwnerStep1() {
+    setOwnerError(null);
+    setStepDirection('back');
+    setOwnerStep(1);
+    window.requestAnimationFrame(() => {
+      ownerStep1HeadingRef.current?.focus({ preventScroll: true });
+    });
   }
 
   async function onOwnerStep2Submit(step2Values: OwnerStep2Values) {
     const step1Valid = await ownerStep1Form.trigger();
     if (!step1Valid) {
-      setOwnerStep(1);
+      goBackToOwnerStep1();
       return;
     }
     setOwnerError(null);
@@ -165,6 +192,7 @@ function SignupContent() {
       const encodedEmail = encodeURIComponent(step1Values.businessEmail.trim());
       router.replace(`/owner/pending?email=${encodedEmail}`);
     } catch (err) {
+      cancelRoleTurn();
       if (err instanceof ApiClientError) {
         setOwnerError(err.message);
       } else {
@@ -184,21 +212,11 @@ function SignupContent() {
   if (submitted) {
     const isOwnerSuccess = submitted.kind === 'owner';
     return (
-      <m.div
-        initial={{ opacity: 0, y: 12, scale: 0.985 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.28, ease: DRIVO_EASE }}
-        className="w-full"
-      >
+      <div className="drivo-auth-toast-enter w-full">
         <div className="flex flex-col items-start gap-4">
-          <m.div
-            initial={{ scale: 0.75, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 24, delay: 0.05 }}
-            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E6FAF9] text-[#007A74]"
-          >
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E6FAF9] text-[#007A74]">
             <MailCheck className="h-6 w-6" aria-hidden="true" />
-          </m.div>
+          </div>
 
           <div className="space-y-1.5">
             <h1 className="font-heading text-2xl font-bold text-[#101D35]">
@@ -253,13 +271,14 @@ function SignupContent() {
         </div>
 
         <AuthFooter />
-      </m.div>
+      </div>
     );
   }
 
   return (
     <div className="w-full">
       <AuthHeader
+        headingRef={headingRef}
         title={mode === 'owner' ? 'Register your fleet business' : 'Create your Drivo account'}
         subtitle={
           mode === 'owner'
@@ -393,14 +412,24 @@ function SignupContent() {
               Business Info
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-            <m.div
-              initial={false}
-              animate={{ width: ownerStep === 1 ? '50%' : '100%' }}
-              transition={{ duration: 0.3, ease: DRIVO_EASE }}
-              className="h-full rounded-full bg-[#00C2B8]"
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]"
+            role="progressbar"
+            aria-label="Owner registration progress"
+            aria-valuemin={1}
+            aria-valuemax={2}
+            aria-valuenow={ownerStep}
+          >
+            <div
+              style={{ transform: `scaleX(${ownerStep === 1 ? 0.5 : 1})` }}
+              className="h-full w-full origin-left rounded-full bg-[#00C2B8] transition-transform duration-[240ms] ease-[var(--ease-out)] motion-reduce:transition-none"
             />
           </div>
+          <span className="sr-only" aria-live="polite">
+            {ownerStep === 1
+              ? 'Step 1 of 2: Owner credentials'
+              : 'Step 2 of 2: Business information'}
+          </span>
         </div>
 
         {ownerError && (
@@ -412,8 +441,21 @@ function SignupContent() {
         <form
           onSubmit={ownerStep1Form.handleSubmit(onOwnerStep1Valid)}
           noValidate
-          className={cn(ownerStep === 1 ? 'space-y-4' : 'hidden')}
+          className={cn(
+            ownerStep === 1
+              ? stepDirection === 'back'
+                ? 'drivo-auth-step-back space-y-4'
+                : 'space-y-4'
+              : 'hidden',
+          )}
         >
+          <h2
+            ref={ownerStep1HeadingRef}
+            tabIndex={-1}
+            className="text-sm font-bold text-[#101D35] outline-none"
+          >
+            Step 1 — Owner credentials
+          </h2>
           <AuthInput
             label="Owner full name"
             type="text"
@@ -466,8 +508,21 @@ function SignupContent() {
         <form
           onSubmit={ownerStep2Form.handleSubmit(onOwnerStep2Submit)}
           noValidate
-          className={cn(ownerStep === 2 ? 'space-y-4' : 'hidden')}
+          className={cn(
+            ownerStep === 2
+              ? stepDirection === 'forward'
+                ? 'drivo-auth-step-forward space-y-4'
+                : 'space-y-4'
+              : 'hidden',
+          )}
         >
+          <h2
+            ref={ownerStep2HeadingRef}
+            tabIndex={-1}
+            className="text-sm font-bold text-[#101D35] outline-none"
+          >
+            Step 2 — Business information
+          </h2>
           <AuthInput
             label="Business / Rental Company Name"
             type="text"
@@ -525,7 +580,7 @@ function SignupContent() {
               type="button"
               variant="outline"
               disabled={ownerStep2Form.formState.isSubmitting}
-              onClick={() => setOwnerStep(1)}
+              onClick={goBackToOwnerStep1}
               className="min-h-[48px] rounded-xl border-[#CBD5E1] font-semibold text-[#101D35]"
             >
               <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />

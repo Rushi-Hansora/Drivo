@@ -1,11 +1,10 @@
 'use client';
 
-import { type HTMLMotionProps, m } from 'motion/react';
-import type { ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { DrivoLoader } from '@/components/ui/DrivoLoader';
 import { cn } from '@/lib/utils';
 
-export interface PrimaryButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
+export interface PrimaryButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
   loadingLabel?: string;
   children: ReactNode;
@@ -23,18 +22,15 @@ export function PrimaryButton({
   const isDisabled = Boolean(disabled || loading);
 
   return (
-    <m.button
+    <button
       type={type}
       disabled={isDisabled}
       aria-busy={loading ? 'true' : undefined}
-      whileHover={isDisabled ? undefined : { y: -1 }}
-      whileTap={isDisabled ? undefined : { scale: 0.985 }}
-      transition={{ duration: 0.14, ease: 'easeOut' }}
       className={cn(
-        'inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#00C2B8] px-5 py-2.5 text-sm font-bold text-[#101D35] shadow-sm transition-colors duration-150',
-        'hover:bg-[#00B0A7]',
+        'inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#00C2B8] px-5 py-2.5 text-sm font-bold text-[#101D35] shadow-sm transition-[transform,background-color] duration-150 ease-[var(--ease-out)]',
+        'hover:-translate-y-px hover:bg-[#00B0A7] active:scale-[var(--press-scale)] motion-reduce:transform-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007A74] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8FAFC]',
-        'disabled:cursor-not-allowed disabled:opacity-65',
+        'disabled:pointer-events-none disabled:transform-none disabled:cursor-not-allowed disabled:opacity-65',
         className,
       )}
       {...props}
@@ -47,6 +43,6 @@ export function PrimaryButton({
       ) : (
         children
       )}
-    </m.button>
+    </button>
   );
 }

@@ -1,12 +1,31 @@
 'use client';
 
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { Auth3DPanel } from '@/components/auth/auth-3d-panel';
+import { RoleToggle } from '@/components/auth/role-toggle';
 import { HoldCountdown } from '@/components/booking/HoldCountdown';
+import { DrivoMark } from '@/components/brand/DrivoMark';
 import { Odometer } from '@/components/landing/Odometer';
+import { SmoothScrollProvider } from '@/components/motion/SmoothScrollProvider';
 import { ActionButton } from '@/components/ui/ActionButton';
 import { Collapsible } from '@/components/ui/Collapsible';
 import { Price } from '@/components/ui/Price';
-import { getSavedMotionPref, type MotionPref, saveMotionPref } from '@/lib/motion/motion-pref';
+import { BRAND } from '@/lib/brand';
+import { runAuthRoleTurn } from '@/lib/motion/auth-gsap';
+import {
+  ensureGsapRegistered,
+  gsap,
+  gsapDur,
+  gsapEase,
+  useDrivoGsap,
+} from '@/lib/motion/gsap';
+import { getActiveLenis } from '@/lib/motion/lenis';
+import {
+  getSavedMotionPref,
+  isReducedMotionActive,
+  type MotionPref,
+  saveMotionPref,
+} from '@/lib/motion/motion-pref';
 import { dur } from '@/lib/motion/tokens';
 import { useTabIndicator } from '@/lib/motion/use-tab-indicator';
 import { cn } from '@/lib/utils';
@@ -37,16 +56,78 @@ export function MotionLabClient() {
   const tabsRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const replayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gsapScopeRef = useRef<HTMLElement>(null);
+  const gsapTimelineRef = useRef<gsap.core.Timeline | null>(null);
+  const [gsapProgress, setGsapProgress] = useState(100);
+  const [lenisActive, setLenisActive] = useState(false);
+  const [authLabMode, setAuthLabMode] = useState<'customer' | 'owner'>('customer');
+  const [authLabVisualMode, setAuthLabVisualMode] = useState<'customer' | 'owner'>('customer');
+  const [authLabStep, setAuthLabStep] = useState<1 | 2>(1);
+  const authLabPanelRef = useRef<HTMLDivElement>(null);
   useTabIndicator(tabsRef, activeTab);
 
   useEffect(() => {
     setPref(getSavedMotionPref());
+    setLenisActive(!isReducedMotionActive());
+    const syncLenisState = () => setLenisActive(!isReducedMotionActive());
+    window.addEventListener('drivo:motion-pref', syncLenisState);
     return () => {
+      window.removeEventListener('drivo:motion-pref', syncLenisState);
       if (replayTimerRef.current) {
         clearTimeout(replayTimerRef.current);
       }
     };
   }, []);
+
+  useEffect(() => {
+    ensureGsapRegistered();
+    gsap.globalTimeline.timeScale(speed);
+    if (gsapTimelineRef.current) {
+      gsapTimelineRef.current.timeScale(speed);
+    }
+  }, [speed]);
+
+  useDrivoGsap(
+    ({ gsap: g, reducedMotion }) => {
+      const tl = g.timeline({
+        paused: true,
+        onUpdate: () => setGsapProgress(Math.round(tl.progress() * 100)),
+      });
+      tl.fromTo(
+        '.gsap-route-fill',
+        { scaleX: 0 },
+        { scaleX: 1, duration: gsapDur.expressive, ease: gsapEase.io },
+        0,
+      )
+        .fromTo(
+          '.gsap-route-marker',
+          { left: '0%' },
+          { left: '100%', duration: gsapDur.expressive, ease: gsapEase.io },
+          0,
+        )
+        .fromTo(
+          '.gsap-route-badge',
+          { scale: 0.92, opacity: 0.55 },
+          { scale: 1, opacity: 1, duration: gsapDur.fast, ease: gsapEase.out },
+          gsapDur.slow,
+        );
+
+      tl.progress(1);
+      gsapTimelineRef.current = tl;
+
+      if (reducedMotion) {
+        tl.progress(1);
+      }
+    },
+    {
+      scope: gsapScopeRef,
+      onReducedMotionChange: (reduced) => {
+        if (reduced && gsapTimelineRef.current) {
+          gsapTimelineRef.current.progress(1);
+        }
+      },
+    },
+  );
 
   function handleSelectPref(next: MotionPref) {
     setPref(next);
@@ -69,6 +150,7 @@ export function MotionLabClient() {
       replayTimerRef.current = null;
     }, 60);
     setOdoTarget((prev) => (prev === 1284 ? 4250 : 1284));
+    gsapTimelineRef.current?.restart();
   }
 
   const speedTokens = {
@@ -88,11 +170,12 @@ export function MotionLabClient() {
   const selectedTabObj = TABS.find((t) => t.id === activeTab) ?? TABS[0];
 
   return (
-    <main
-      id="main-content"
-      style={speedTokens}
-      className="min-h-screen bg-[#F8FAFC] px-4 py-10 text-[#101D35] sm:px-6"
-    >
+    <SmoothScrollProvider>
+      <main
+        id="main-content"
+        style={speedTokens}
+        className="min-h-screen bg-[#F8FAFC] px-4 py-10 text-[#101D35] sm:px-6"
+      >
       <div className="mx-auto max-w-6xl space-y-8">
         <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-6">
           <div>
@@ -406,8 +489,253 @@ export function MotionLabClient() {
               </div>
             </div>
           </section>
+
+          {/* 9. GSAP Timeline & ScrollTrigger Workbench */}
+          <section
+            ref={gsapScopeRef}
+            className="rounded-2xl border border-[#E2E8F0] bg-white p-6 md:col-span-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold">9. GSAP Route Timeline &amp; TimeScale (L-09)</h2>
+                <p className="mt-1 text-sm text-[#64748B]">
+                  Scoped <code className="font-mono text-xs">useDrivoGsap</code> timeline synchronized
+                  with global speed controls ({speed}x) and Drivo reduced-motion preferences.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => gsapTimelineRef.current?.restart()}
+                  className="rounded-lg bg-[#101D35] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1E2F50]"
+                >
+                  Play timeline
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    gsapTimelineRef.current?.pause(0);
+                    setGsapProgress(0);
+                  }}
+                  className="rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-xs font-semibold hover:bg-[#F8FAFC]"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
+              <div className="relative mx-4 h-2 rounded-full bg-[#E2E8F0]">
+                <div className="gsap-route-fill h-full origin-left rounded-full bg-[#00C2B8]" />
+                <div
+                  className="gsap-route-marker absolute -top-2.5 -translate-x-1/2"
+                  aria-hidden="true"
+                >
+                  <DrivoMark className="h-6 w-6" />
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                <label className="flex flex-1 items-center gap-3 text-xs font-semibold text-[#64748B]">
+                  <span>Scrub</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={gsapProgress}
+                    aria-label="GSAP timeline scrub progress"
+                    onChange={(e) => {
+                      const pct = Number(e.target.value);
+                      setGsapProgress(pct);
+                      gsapTimelineRef.current?.pause().progress(pct / 100);
+                    }}
+                    className="w-full max-w-xs accent-[#00C2B8]"
+                  />
+                  <span className="drivo-tabular w-10 text-right text-[#101D35]">
+                    {gsapProgress}%
+                  </span>
+                </label>
+
+                <span className="gsap-route-badge inline-flex items-center rounded-full bg-[#E6FAF8] px-3 py-1 text-xs font-bold text-[#007A74]">
+                  Pickup Ready
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* 10. Lenis Smooth Scroll & GSAP Ticker Sync */}
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 md:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold">10. Lenis Smooth Scroll &amp; GSAP Sync (L-10)</h2>
+                <p className="mt-1 text-sm text-[#64748B]">
+                  Active on public showcase routes (<code className="font-mono text-xs">/</code>,{' '}
+                  <code className="font-mono text-xs">/cars</code>) via{' '}
+                  <code className="font-mono text-xs">SmoothScrollProvider</code>, pinned to{' '}
+                  <code className="font-mono text-xs">gsap.ticker</code> with{' '}
+                  <code className="font-mono text-xs">-68px</code> header anchor offset.
+                </p>
+              </div>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-full px-3 py-1 text-xs font-bold',
+                  lenisActive
+                    ? 'bg-[#E6FAF8] text-[#007A74]'
+                    : 'bg-[#F1F5F9] text-[#64748B]',
+                )}
+              >
+                {lenisActive ? 'Lenis Active (GSAP Synced)' : 'Paused (Reduced Motion)'}
+              </span>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const lenis = getActiveLenis();
+                    if (lenis) {
+                      lenis.scrollTo(0);
+                    } else {
+                      window.scrollTo({ top: 0, behavior: 'auto' });
+                    }
+                  }}
+                  className="rounded-lg bg-[#101D35] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1E2F50]"
+                >
+                  Scroll to top
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = gsapScopeRef.current;
+                    const lenis = getActiveLenis();
+                    if (target && lenis) {
+                      lenis.scrollTo(target, { offset: -68 });
+                    } else {
+                      target?.scrollIntoView();
+                    }
+                  }}
+                  className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#101D35] hover:bg-[#F1F5F9]"
+                >
+                  Jump to GSAP section
+                </button>
+              </div>
+
+              <div
+                data-lenis-prevent
+                className="drivo-scroll h-24 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs text-[#64748B]"
+              >
+                <p className="font-bold text-[#101D35]">
+                  Nested <code className="font-mono">data-lenis-prevent</code> container
+                </p>
+                <p className="mt-1">Scroll inside this panel keeps native browser wheel behavior.</p>
+                <p className="mt-2">Log entry 1: ScrollTrigger synchronized with Lenis ticker.</p>
+                <p className="mt-2">Log entry 2: Sticky Navbar 68px offset respected on anchors.</p>
+                <p className="mt-2">Log entry 3: Auth &amp; dashboard routes preserve native scroll.</p>
+              </div>
+            </div>
+          </section>
+
+          {/* 11. Auth 3D & Motion Workbench (A-13 to A-17) */}
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 md:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold">11. Auth 3D &amp; Motion (A-13 to A-17)</h2>
+                <p className="text-xs text-[#64748B]">
+                  Lazy GSAP 4° tilt + 4-layer parallax (6/12/20/32 px), 520 ms role turn, 240 ms step slide &amp; scaleX bar.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = authLabMode === 'customer' ? 'owner' : 'customer';
+                  setAuthLabMode(next);
+                  void runAuthRoleTurn({
+                    target: authLabPanelRef.current,
+                    onMidpoint: () => setAuthLabVisualMode(next),
+                  });
+                }}
+                className="rounded-lg bg-[#101D35] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1E2F50]"
+              >
+                Replay A-15 Role Turn
+              </button>
+            </div>
+
+            <div className="mt-5 grid gap-6 lg:grid-cols-2">
+              <div className="space-y-4">
+                <RoleToggle
+                  value={authLabMode}
+                  onChange={(next) => {
+                    setAuthLabMode(next);
+                    void runAuthRoleTurn({
+                      target: authLabPanelRef.current,
+                      onMidpoint: () => setAuthLabVisualMode(next),
+                    });
+                  }}
+                />
+                <div className="space-y-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span>A-16 Owner Step Transition</span>
+                    <span>Step {authLabStep} of 2</span>
+                  </div>
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]"
+                    role="progressbar"
+                    aria-label="Motion Lab owner step progress"
+                    aria-valuemin={1}
+                    aria-valuemax={2}
+                    aria-valuenow={authLabStep}
+                  >
+                    <div
+                      style={{ transform: `scaleX(${authLabStep === 1 ? 0.5 : 1})` }}
+                      className="h-full w-full origin-left rounded-full bg-[#00C2B8] transition-transform duration-[240ms] ease-[var(--ease-out)] motion-reduce:transition-none"
+                    />
+                  </div>
+                  <div
+                    key={authLabStep}
+                    className={
+                      authLabStep === 2
+                        ? 'drivo-auth-step-forward rounded-lg border border-[#CBD5E1] bg-white p-3 text-xs text-[#101D35]'
+                        : 'drivo-auth-step-back rounded-lg border border-[#CBD5E1] bg-white p-3 text-xs text-[#101D35]'
+                    }
+                  >
+                    {authLabStep === 1 ? 'Step 1 — Owner credentials' : 'Step 2 — Business info'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAuthLabStep((s) => (s === 1 ? 2 : 1))}
+                    className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#101D35] hover:bg-[#E2E8F0]"
+                  >
+                    Toggle Step {authLabStep === 1 ? '2' : '1'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="min-h-[300px]">
+                <Auth3DPanel
+                  visualMode={authLabVisualMode}
+                  isSecurityView={false}
+                  panelCardRef={authLabPanelRef}
+                  activeCopy={
+                    authLabVisualMode === 'owner'
+                      ? {
+                          badge: 'Fleet Owner Portal',
+                          heading: 'Grow your rental business.',
+                          subtext: 'Manage your vehicles and bookings in one place.',
+                        }
+                      : {
+                          badge: 'Customer Portal',
+                          heading: BRAND.tagline,
+                          subtext: 'Find and rent the right car for every trip.',
+                        }
+                  }
+                />
+              </div>
+            </div>
+          </section>
         </div>
       </div>
-    </main>
+      </main>
+    </SmoothScrollProvider>
   );
 }

@@ -1,9 +1,7 @@
 'use client';
 
-import { m } from 'motion/react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { DRIVO_EASE } from '@/components/motion/motion-primitives';
 import { cn } from '@/lib/utils';
 
 export type AuthToastVariant = 'error' | 'success' | 'warning' | 'info';
@@ -45,13 +43,10 @@ export function AuthToast({
   className,
 }: AuthToastProps) {
   return (
-    <m.div
+    <div
       role={variant === 'error' ? 'alert' : 'status'}
-      initial={{ opacity: 0, y: -6, scale: 0.99 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.22, ease: DRIVO_EASE }}
       className={cn(
-        'flex items-start justify-between gap-3 rounded-xl border px-3.5 py-3 text-sm',
+        'drivo-auth-toast-enter flex items-start justify-between gap-3 rounded-xl border px-3.5 py-3 text-sm',
         VARIANT_STYLES[variant],
         className,
       )}
@@ -74,6 +69,6 @@ export function AuthToast({
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       )}
-    </m.div>
+    </div>
   );
 }

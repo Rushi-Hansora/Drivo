@@ -151,9 +151,84 @@
   animation: drivo-draw 200ms var(--ease-out) 260ms forwards;
 }
 
-:root[data-motion="reduced"] :is(.check-circle, .check-tick) {
+:root[data-motion="reduced"] .check-tick,
+:root[data-motion="reduced"] .check-circle {
   animation: none;
   stroke-dashoffset: 0;
+}
+
+/* ---------- A-01 / A-03 / A-07 / A-16: Auth productive CSS motion ---------- */
+@keyframes drivoAuthEnter {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--move-xs, 4px)));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drivoAuthStepForward {
+  from {
+    opacity: 0;
+    transform: translateX(var(--move-md, 16px));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes drivoAuthStepBack {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--move-md, 16px)));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.drivo-auth-toast-enter {
+  animation: drivoAuthEnter var(--dur-base) var(--ease-out) both;
+}
+
+.drivo-auth-error-enter {
+  animation: drivoAuthEnter var(--dur-fast) var(--ease-out) both;
+}
+
+.drivo-auth-step-forward {
+  animation: drivoAuthStepForward 240ms var(--ease-out) both;
+}
+
+.drivo-auth-step-back {
+  animation: drivoAuthStepBack 240ms var(--ease-out) both;
+}
+
+.drivo-auth-tilt-perspective {
+  perspective: 1100px;
+}
+
+:root[data-motion="reduced"] .drivo-auth-toast-enter,
+:root[data-motion="reduced"] .drivo-auth-error-enter,
+:root[data-motion="reduced"] .drivo-auth-step-forward,
+:root[data-motion="reduced"] .drivo-auth-step-back {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) .drivo-auth-toast-enter,
+  :root:not([data-motion]) .drivo-auth-error-enter,
+  :root:not([data-motion]) .drivo-auth-step-forward,
+  :root:not([data-motion]) .drivo-auth-step-back {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 /* ---------- C-15: 15-minute hold countdown ring ---------- */
