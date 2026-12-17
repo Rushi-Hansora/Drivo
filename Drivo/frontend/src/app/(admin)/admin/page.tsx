@@ -4,6 +4,7 @@ import { m } from 'motion/react';
 import {
   Bell,
   Building2,
+  CarFront,
   CheckCircle2,
   Clock,
   PencilLine,
@@ -93,6 +94,7 @@ function AdminOverviewContent() {
     CHANGES_REQUESTED: 0,
     APPROVED: 0,
     REJECTED: 0,
+    SUSPENDED: 0,
   };
 
   const countItems = [
@@ -137,9 +139,15 @@ function AdminOverviewContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/admin/owners">
+          <Link href="/admin/vehicles">
             <Button variant="brand" size="sm" className="gap-1.5 rounded-lg">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
+              <CarFront className="h-4 w-4" aria-hidden="true" />
+              Vehicle moderation
+            </Button>
+          </Link>
+          <Link href="/admin/owners">
+            <Button variant="outline" size="sm" className="gap-1.5 rounded-lg border-[#E2E8F0]">
+              <Building2 className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
               Owner approvals
             </Button>
           </Link>

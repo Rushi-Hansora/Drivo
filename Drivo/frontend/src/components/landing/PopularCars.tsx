@@ -1,10 +1,13 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, MapPin, Star, Truck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MapPin, Star, Tag, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CarImage } from '@/components/media/CarImage';
+import { formatRupeesFromPaise } from '@/lib/format';
 import { LANDING_CONTENT, type LandingSampleCar } from '@/lib/content';
 import { cn } from '@/lib/utils';
+import type { PublicVehicleDto } from '@/types/listings';
 
 const INR_FORMAT = new Intl.NumberFormat('en-IN');
 
@@ -100,14 +103,28 @@ function StudioCarSvg({
 interface PopularCarsProps {
   hasLiveFleetApi?: boolean;
   liveCars?: LandingSampleCar[];
+  liveVehicles?: PublicVehicleDto[];
 }
 
-export function PopularCars({ hasLiveFleetApi = false, liveCars }: PopularCarsProps) {
+export function PopularCars({
+  hasLiveFleetApi = false,
+  liveCars,
+  liveVehicles,
+}: PopularCarsProps) {
   const [selectedCategory, setSelectedCategory] =
     useState<(typeof LANDING_CONTENT.popularCars.categories)[number]>('All');
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
+
+  const hasRealBackendVehicles = Boolean(liveVehicles && liveVehicles.length > 0);
+  const filteredLiveVehicles = useMemo(() => {
+    if (!liveVehicles) return [];
+    if (selectedCategory === 'All') return liveVehicles;
+    return liveVehicles.filter(
+      (car) => car.bodyCategory?.toLowerCase() === selectedCategory.toLowerCase(),
+    );
+  }, [liveVehicles, selectedCategory]);
 
   const sourceCars = liveCars ?? LANDING_CONTENT.popularCars.sampleCars;
   const filteredCars = useMemo(() => {
@@ -160,7 +177,7 @@ export function PopularCars({ hasLiveFleetApi = false, liveCars }: PopularCarsPr
               <h2
                 id="popular-cars-heading"
                 className="drivo-reveal-heading font-extrabold tracking-tight text-[#101D35]"
-                style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.85rem)', textWrap: 'balance' }}
+                style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.25rem)', textWrap: 'balance' }}
               >
                 {LANDING_CONTENT.popularCars.title}
               </h2>
@@ -219,7 +236,8 @@ export function PopularCars({ hasLiveFleetApi = false, liveCars }: PopularCarsPr
           })}
         </div>
 
-        {hasLiveFleetApi && filteredCars.length === 0 ? (
+        {(hasLiveFleetApi && filteredCars.length === 0) ||
+        (hasRealBackendVehicles && filteredLiveVehicles.length === 0) ? (
           <div className="mt-8 rounded-[20px] border border-dashed border-[#CBD5E1] bg-white p-10 text-center">
             <h3 className="text-lg font-bold text-[#101D35]">
               {LANDING_CONTENT.popularCars.emptyTitle}
@@ -227,6 +245,97 @@ export function PopularCars({ hasLiveFleetApi = false, liveCars }: PopularCarsPr
             <p className="mx-auto mt-2 max-w-[52ch] text-[15px] leading-[1.6] text-[#64748B]">
               {LANDING_CONTENT.popularCars.emptyDescription}
             </p>
+          </div>
+        ) : hasRealBackendVehicles ? (
+          <div
+            ref={scrollerRef}
+            onScroll={updateScrollButtons}
+            role="region"
+            aria-label="Popular cars list"
+            tabIndex={0}
+            className="drivo-scroll mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#007A74] focus-visible:ring-offset-[2px]"
+          >
+            {filteredLiveVehicles.map((car, idx) => {
+              const heroPhoto = car.photos.find((p) => p.slot === 'FRONT') ?? car.photos[0] ?? null;
+              const title = `${car.make ?? 'Car'} ${car.model ?? ''}`.trim();
+              const effectivePaise =
+                car.bestDiscount?.effectiveDailyRatePaise ?? car.dailyRatePaise;
+
+              return (
+                <article
+                  key={car.id}
+                  style={{ '--i': idx } as CSSProperties}
+                  className="w-[300px] shrink-0 snap-start overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white transition-colors hover:border-[#94A3B8] sm:w-[320px]"
+                >
+                  <div className="relative">
+                    <div className="absolute left-3.5 top-3.5 z-10 flex items-center gap-1.5">
+                      {car.bodyCategory && (
+                        <span className="rounded-full bg-[#101D35] px-2.5 py-0.5 text-[11px] font-bold text-[#F8FAFC]">
+                          {car.bodyCategory}
+                        </span>
+                      )}
+                      {car.bestDiscount && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#007A74]">
+                          <Tag className="h-3 w-3" aria-hidden="true" />
+                          {car.bestDiscount.label}
+                        </span>
+                      )}
+                    </div>
+                    <CarImage
+                      photo={heroPhoto}
+                      alt={title}
+                      showPlaceholderBadge
+                      className="h-[180px] rounded-none"
+                    />
+                  </div>
+
+                  <div className="p-5">
+                    <h3 className="text-[18px] font-extrabold text-[#101D35]">
+                      {title}{' '}
+                      {car.year && <span className="font-semibold text-[#64748B]">{car.year}</span>}
+                    </h3>
+                    <p className="mt-1 flex items-center gap-1.5 text-[14px] text-[#64748B]">
+                      <MapPin
+                        className="h-3.5 w-3.5 text-[#007A74]"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {[car.location.area, car.location.city].filter(Boolean).join(', ') ||
+                          'Verified hub'}
+                      </span>
+                    </p>
+
+                    <ul className="mt-4 flex flex-wrap gap-1.5 text-[12px] font-semibold text-[#101D35]">
+                      <li className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1">
+                        {car.seats ?? '—'} seats
+                      </li>
+                      <li className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1">
+                        {car.transmission ?? '—'}
+                      </li>
+                      <li className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1">
+                        {car.fuelType ?? '—'}
+                      </li>
+                    </ul>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-4">
+                      <div>
+                        <span className="drivo-tabular text-[19px] font-extrabold text-[#101D35]">
+                          {formatRupeesFromPaise(effectivePaise)}
+                        </span>
+                        <span className="text-[14px] text-[#64748B]"> / day</span>
+                      </div>
+                      <Link
+                        href={`/cars/${car.id}`}
+                        className="text-sm font-bold text-[#007A74] hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#007A74] focus-visible:ring-offset-[2px]"
+                      >
+                        View
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div
@@ -326,7 +435,7 @@ export function PopularCars({ hasLiveFleetApi = false, liveCars }: PopularCarsPr
             {LANDING_CONTENT.popularCars.browseCta}
           </Link>
 
-          {!hasLiveFleetApi && (
+          {!hasLiveFleetApi && !hasRealBackendVehicles && (
             <p className="max-w-[58ch] text-[13px] text-[#64748B]">
               {LANDING_CONTENT.popularCars.sampleNote}
             </p>

@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  Ban,
   Building2,
+  CarFront,
   CheckCircle2,
   Clock,
   LogOut,
@@ -9,6 +11,7 @@ import {
   MapPin,
   PencilLine,
   Phone,
+  Plus,
   RefreshCw,
   Shield,
   XCircle,
@@ -16,15 +19,22 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { RoleGuard } from '@/components/auth/role-guard';
 import { AuthToast } from '@/components/auth/auth-toast';
+import { CarImage } from '@/components/media/CarImage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DepthCard } from '@/components/ui/DepthCard';
 import { Dialog } from '@/components/ui/dialog';
 import { DrivoLoader } from '@/components/ui/DrivoLoader';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatRupeesFromPaise } from '@/components/ui/money-input';
+import { EmptyState, ErrorState, ListingSkeleton } from '@/components/ui/state-blocks';
+import { StatusChip } from '@/components/ui/status-chip';
 import { ApiClientError } from '@/lib/api/client';
+import { fetchOwnerVehiclesRequest, mapListingApiError } from '@/lib/api/listings';
 import { fetchOwnerBusinessRequest, resubmitOwnerBusinessRequest } from '@/lib/auth/auth-api';
 import { useAuth } from '@/lib/auth/auth-store';
 import { cn } from '@/lib/utils';
@@ -502,6 +512,42 @@ function OwnerWorkspaceContent() {
           </div>
         )}
 
+        {business.status === 'SUSPENDED' && (
+          <div className="space-y-5 text-left">
+            <div className="inline-flex rounded-full bg-red-50 p-3 text-[#DC2626]">
+              <Ban className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h2
+                id="owner-status-dialog-title"
+                className="font-heading text-xl font-bold text-[#101D35]"
+              >
+                Listing is paused for your business
+              </h2>
+              <p className="text-sm text-[#64748B]">
+                <span className="font-semibold text-[#101D35]">{business.businessName}</span> is
+                currently suspended. Your published cars are hidden from customers until an
+                administrator lifts the suspension.
+              </p>
+            </div>
+            {business.reviewMessage && (
+              <div className="rounded-lg border border-[#DC2626]/30 bg-red-50/70 p-3.5 text-sm text-[#101D35]">
+                <p className="text-xs font-semibold text-[#DC2626]">Administrator note</p>
+                <p className="mt-1">{business.reviewMessage}</p>
+              </div>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void logout()}
+              className="w-full gap-1.5 rounded-lg border-[#E2E8F0] text-[#101D35]"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Sign out
+            </Button>
+          </div>
+        )}
+
         {business.status === 'APPROVED' && !approvedAcknowledged && (
           <div className="space-y-5 text-left">
             <div className="flex justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
@@ -609,26 +655,163 @@ function OwnerWorkspaceContent() {
           </Card>
         </div>
 
-        <Card className="rounded-xl border-[#E2E8F0] bg-white shadow-none">
-          <CardContent className="flex flex-col items-start gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <h2 className="font-heading text-base font-bold text-[#101D35]">
-                Vehicles are coming next
-              </h2>
-              <p className="text-sm text-[#64748B]">
-                Your account is approved and ready. Fleet listing and booking tools will appear here
-                as those modules go live.
-              </p>
-            </div>
-            <Link href="/account/security">
-              <Button variant="outline" size="sm" className="border-[#E2E8F0] text-[#101D35]">
-                Security settings
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
+        <OwnerFleetOverview enabled={business.status === 'APPROVED'} />
       </div>
     </main>
+  );
+}
+
+function OwnerFleetOverview({ enabled }: { enabled: boolean }) {
+  const fleetQuery = useQuery({
+    queryKey: ['owner', 'vehicles', 'summary'],
+    enabled,
+    queryFn: () => fetchOwnerVehiclesRequest({ limit: 4 }),
+  });
+
+  if (fleetQuery.isLoading) {
+    return <ListingSkeleton cards={3} />;
+  }
+
+  if (fleetQuery.isError) {
+    return (
+      <ErrorState
+        title="Could not load fleet summary"
+        message={mapListingApiError(fleetQuery.error)}
+        onRetry={() => void fleetQuery.refetch()}
+      />
+    );
+  }
+
+  const data = fleetQuery.data;
+  const counts = data?.counts;
+
+  return (
+    <section aria-labelledby="owner-fleet-heading" className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 id="owner-fleet-heading" className="font-heading text-lg font-bold text-[#101D35]">
+            Your fleet listings
+          </h2>
+          <p className="text-sm text-[#64748B]">
+            Add vehicles, upload photos, and manage pricing in one place.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <Link href="/owner/vehicles">
+            <Button variant="outline" className="min-h-[44px] border-[#CBD5E1] text-[#101D35]">
+              <CarFront className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              All cars
+            </Button>
+          </Link>
+          <Link href="/owner/vehicles/new">
+            <Button variant="brand" className="min-h-[44px] font-bold text-[#101D35]">
+              <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              Add a car
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {counts && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {[
+            { label: 'Live', value: counts.LIVE ?? 0, href: '/owner/vehicles?status=LIVE' },
+            { label: 'Drafts', value: counts.DRAFT ?? 0, href: '/owner/vehicles?status=DRAFT' },
+            {
+              label: 'In review',
+              value: counts.PENDING_REVIEW ?? 0,
+              href: '/owner/vehicles?status=PENDING_REVIEW',
+            },
+            { label: 'Paused', value: counts.PAUSED ?? 0, href: '/owner/vehicles?status=PAUSED' },
+            {
+              label: 'Rejected',
+              value: counts.REJECTED ?? 0,
+              href: '/owner/vehicles?status=REJECTED',
+            },
+          ].map((stat) => (
+            <Link
+              key={stat.label}
+              href={stat.href}
+              className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 transition-colors hover:border-[#00C2B8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007A74]"
+            >
+              <p className="text-xs font-medium text-[#64748B]">{stat.label}</p>
+              <p className="mt-1 font-heading text-2xl font-extrabold text-[#101D35]">
+                {stat.value}
+              </p>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {!data || data.items.length === 0 ? (
+        <EmptyState
+          title="No cars listed yet"
+          description="Create your first vehicle draft with photos and daily rates in about five minutes."
+          action={
+            <Link href="/owner/vehicles/new">
+              <Button variant="brand" className="min-h-[44px] font-bold text-[#101D35]">
+                <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                Add your first car
+              </Button>
+            </Link>
+          }
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {data.items.map((car) => {
+            const frontPhoto = car.photos.find((p) => p.slot === 'FRONT') ?? car.photos[0] ?? null;
+            const title =
+              car.make && car.model ? `${car.make} ${car.model}` : 'Untitled draft car';
+            return (
+              <DepthCard key={car.id}>
+                <Card className="h-full rounded-xl border-[#E2E8F0] bg-white shadow-none">
+                  <CardContent className="space-y-3 p-4">
+                    <CarImage
+                      photo={frontPhoto}
+                      alt={title}
+                      showPlaceholderBadge
+                      sizes="(max-width: 640px) 100vw, 48vw"
+                    />
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-heading text-base font-bold text-[#101D35]">{title}</h3>
+                        <p className="text-xs text-[#64748B]">
+                          {car.registrationNumber ?? 'Plate not added'} ·{' '}
+                          {car.dailyRatePaise
+                            ? `${formatRupeesFromPaise(car.dailyRatePaise)} / day`
+                            : 'Rate not set'}
+                        </p>
+                      </div>
+                      <StatusChip status={car.listingStatus} />
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Link href={`/owner/vehicles/${car.id}/edit`}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="min-h-[44px] border-[#CBD5E1] text-[#101D35]"
+                        >
+                          {car.listingStatus === 'DRAFT' ? 'Continue draft' : 'Edit listing'}
+                        </Button>
+                      </Link>
+                      <Link href={`/owner/vehicles/${car.id}`}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="min-h-[44px] text-[#007A74]"
+                        >
+                          Details
+                        </Button>
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+              </DepthCard>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 

@@ -2,7 +2,12 @@ export type { AuthTokenResponse, AuthUser, SessionInfo, UserRole } from '@/lib/a
 
 export type AuthPanelMode = 'customer' | 'owner';
 
-export type OwnerApprovalStatus = 'PENDING' | 'CHANGES_REQUESTED' | 'APPROVED' | 'REJECTED';
+export type OwnerApprovalStatus =
+  | 'PENDING'
+  | 'CHANGES_REQUESTED'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'SUSPENDED';
 
 export type OwnerFlaggableField = 'businessName' | 'businessAddress' | 'phone';
 

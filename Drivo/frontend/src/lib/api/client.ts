@@ -252,3 +252,128 @@ async function executeFetch<T>(
     }
   }
 }
+
+export interface ApiUploadOptions {
+  onProgress?: (percent: number, loadedBytes: number, totalBytes: number) => void;
+  signal?: AbortSignal;
+}
+
+export function apiUploadXhr<T>(
+  path: string,
+  formData: FormData,
+  options: ApiUploadOptions = {},
+): Promise<{ data: T; requestId: string }> {
+  return executeUploadXhr<T>(path, formData, options, false);
+}
+
+function executeUploadXhr<T>(
+  path: string,
+  formData: FormData,
+  options: ApiUploadOptions,
+  hasRetried: boolean,
+): Promise<{ data: T; requestId: string }> {
+  return new Promise((resolve, reject) => {
+    const requestId = createRequestId();
+    const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${apiBase}/api/v1${path}`, true);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('X-Requested-With', 'drivo');
+    xhr.setRequestHeader('X-Request-Id', requestId);
+
+    const token = bridge.getAccessToken();
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
+
+    const abortHandler = () => {
+      xhr.abort();
+    };
+    if (options.signal) {
+      if (options.signal.aborted) {
+        reject(new ApiClientError('Photo upload was cancelled.', 499, 'UPLOAD_CANCELLED', requestId));
+        return;
+      }
+      options.signal.addEventListener('abort', abortHandler, { once: true });
+    }
+
+    xhr.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
+        options.onProgress?.(pct, event.loaded, event.total);
+      }
+    });
+
+    xhr.addEventListener('error', () => {
+      options.signal?.removeEventListener('abort', abortHandler);
+      reject(
+        new ApiClientError(
+          'Network connection lost while uploading photo. Check your signal and retry.',
+          0,
+          'NETWORK_ERROR',
+          requestId,
+        ),
+      );
+    });
+
+    xhr.addEventListener('abort', () => {
+      options.signal?.removeEventListener('abort', abortHandler);
+      reject(new ApiClientError('Photo upload was cancelled.', 499, 'UPLOAD_CANCELLED', requestId));
+    });
+
+    xhr.addEventListener('load', () => {
+      options.signal?.removeEventListener('abort', abortHandler);
+      const resolvedRequestId = xhr.getResponseHeader('X-Request-Id') ?? requestId;
+      let rawPayload: Record<string, unknown> = {};
+      try {
+        if (xhr.responseText) {
+          rawPayload = JSON.parse(xhr.responseText) as Record<string, unknown>;
+        }
+      } catch {
+        rawPayload = {};
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const resolvedData =
+          rawPayload &&
+          typeof rawPayload === 'object' &&
+          'success' in rawPayload &&
+          'data' in rawPayload
+            ? (rawPayload.data as T)
+            : (rawPayload as T);
+        resolve({ data: resolvedData, requestId: resolvedRequestId });
+        return;
+      }
+
+      const errorObj = rawPayload.error as ApiErrorPayload | undefined;
+      const code = errorObj?.code ?? 'API_ERROR';
+      const message = errorObj?.message ?? 'Photo upload failed';
+      const errRequestId = errorObj?.requestId ?? resolvedRequestId;
+
+      if (xhr.status === 401 && code === 'TOKEN_EXPIRED' && !hasRetried) {
+        void bridge
+          .refreshAccessToken()
+          .then((refreshed) => {
+            if (refreshed) {
+              return executeUploadXhr<T>(path, formData, options, true).then(resolve, reject);
+            }
+            bridge.onSessionEnded();
+            reject(new ApiClientError(message, xhr.status, code, errRequestId, errorObj?.details));
+            return undefined;
+          })
+          .catch((refreshErr) => {
+            reject(refreshErr);
+          });
+        return;
+      }
+
+      if (xhr.status === 401 && code === 'SESSION_REVOKED') {
+        bridge.onSessionEnded();
+      }
+
+      reject(new ApiClientError(message, xhr.status, code, errRequestId, errorObj?.details));
+    });
+
+    xhr.send(formData);
+  });
+}

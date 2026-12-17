@@ -161,7 +161,7 @@ export function Navbar() {
                     )}
                   >
                     <UserCheck className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
-                    <span className="hidden sm:inline">
+                    <span className="sr-only sm:not-sr-only sm:inline">
                       {isAdmin ? 'Overview' : 'Dashboard'}
                     </span>
                   </Button>
@@ -179,7 +179,7 @@ export function Navbar() {
                         )}
                       >
                         <Building2 className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
-                        <span className="hidden sm:inline">Owners</span>
+                        <span className="sr-only sm:not-sr-only sm:inline">Owners</span>
                       </Button>
                     </Link>
 
@@ -196,7 +196,7 @@ export function Navbar() {
                         )}
                       >
                         <Bell className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
-                        <span className="hidden md:inline">Notifications</span>
+                        <span className="sr-only md:not-sr-only md:inline">Notifications</span>
                         {unreadCount > 0 && (
                           <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-[#00C2B8] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#101D35]">
                             {unreadCount > 99 ? '99+' : unreadCount}
@@ -217,7 +217,7 @@ export function Navbar() {
                     )}
                   >
                     <Shield className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
-                    <span className="hidden sm:inline">Security</span>
+                    <span className="sr-only sm:not-sr-only sm:inline">Security</span>
                   </Button>
                 </Link>
 
@@ -228,7 +228,7 @@ export function Navbar() {
                   className="gap-1.5 border-[#E2E8F0] bg-white text-[#101D35]"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Sign out</span>
+                  <span className="sr-only sm:not-sr-only sm:inline">Sign out</span>
                 </Button>
               </>
             ) : (

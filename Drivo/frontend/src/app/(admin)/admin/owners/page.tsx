@@ -119,6 +119,7 @@ function AdminOwnersListContent() {
     CHANGES_REQUESTED: 0,
     APPROVED: 0,
     REJECTED: 0,
+    SUSPENDED: 0,
   };
 
   return (

@@ -36,6 +36,10 @@ const nextConfig: NextConfig = {
         source: '/api/:path*',
         destination: `${backendInternalUrl}/api/:path*`,
       },
+      {
+        source: '/media/:path*',
+        destination: `${backendInternalUrl}/media/:path*`,
+      },
     ];
   },
   async headers() {
