@@ -62,3 +62,48 @@ test('CSS motion tokens in motion.css match TS tokens in tokens.ts', () => {
   assert.deepEqual(parseBezier(cssVars['--ease-in']), ease.in);
   assert.deepEqual(parseBezier(cssVars['--ease-io']), ease.io);
 });
+
+test('GSAP wrapper in src/lib/motion/gsap.ts aligns with tokens.ts and enforces stagger cap', () => {
+  const gsapPath = path.resolve(process.cwd(), 'src/lib/motion/gsap.ts');
+  const gsapText = fs.readFileSync(gsapPath, 'utf8');
+
+  for (const key of ['instant', 'fast', 'base', 'moderate', 'slow', 'expressive']) {
+    assert.ok(
+      gsapText.includes(`${key}: durSec(dur.${key})`),
+      `Expected gsapDur.${key} to derive from tokens.ts dur.${key}`,
+    );
+  }
+  assert.ok(gsapText.includes('ScrollTrigger'), 'Expected ScrollTrigger registration in gsap.ts');
+  assert.ok(gsapText.includes('useGSAP'), 'Expected @gsap/react useGSAP integration in gsap.ts');
+  assert.ok(
+    gsapText.includes('isReducedMotionActive'),
+    'Expected reduced-motion guard inside gsap.ts',
+  );
+  assert.ok(gsapText.includes('cappedStagger'), 'Expected cappedStagger helper in gsap.ts');
+});
+
+test('Lenis wrapper in src/lib/motion/lenis.ts syncs with GSAP ScrollTrigger and honors reduced motion', () => {
+  const lenisPath = path.resolve(process.cwd(), 'src/lib/motion/lenis.ts');
+  const lenisText = fs.readFileSync(lenisPath, 'utf8');
+
+  assert.ok(
+    lenisText.includes('DRIVO_HEADER_OFFSET = -68'),
+    'Expected -68px anchor offset matching --header-h',
+  );
+  assert.ok(
+    lenisText.includes("lenis.on('scroll', ScrollTrigger.update)"),
+    'Expected ScrollTrigger.update listener on Lenis scroll',
+  );
+  assert.ok(
+    lenisText.includes('gsap.ticker.add(tick)') && lenisText.includes('gsap.ticker.lagSmoothing(0)'),
+    'Expected GSAP ticker loop and lagSmoothing(0) sync',
+  );
+  assert.ok(
+    lenisText.includes('isReducedMotionActive()'),
+    'Expected reduced-motion guard skipping Lenis setup when reduced',
+  );
+  assert.ok(
+    lenisText.includes('stopInertiaOnNavigate: true') && lenisText.includes('syncTouch: false'),
+    'Expected safe mobile/navigation Lenis defaults',
+  );
+});

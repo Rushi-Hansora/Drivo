@@ -169,3 +169,38 @@ test('motion-pref helpers manage cookies, OS reduced-motion fallback, and explic
   assert.equal(attrValue, 'reduced');
   assert.equal(mod.isReducedMotionActive(), true);
 });
+
+test('route-loading store notifies listeners cleanly on start and stop transitions', () => {
+  type RouteLoadingModule = {
+    startRouteTransition: () => void;
+    stopRouteTransition: () => void;
+    isRouteTransitionPending: () => boolean;
+    subscribeRouteTransition: (listener: () => void) => () => void;
+  };
+
+  const mod = loadTsModule<RouteLoadingModule>('src/lib/navigation/route-loading.ts', {
+    window: undefined,
+    setTimeout,
+    clearTimeout,
+  });
+
+  let notifications = 0;
+  const unsubscribe = mod.subscribeRouteTransition(() => {
+    notifications += 1;
+  });
+
+  assert.equal(mod.isRouteTransitionPending(), false);
+  mod.startRouteTransition();
+  assert.equal(mod.isRouteTransitionPending(), true);
+  assert.equal(notifications, 1);
+
+  // Calling start again while already active must not double-notify
+  mod.startRouteTransition();
+  assert.equal(notifications, 1);
+
+  mod.stopRouteTransition();
+  assert.equal(mod.isRouteTransitionPending(), false);
+  assert.equal(notifications, 2);
+
+  unsubscribe();
+});

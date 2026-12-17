@@ -21,15 +21,17 @@ export function LiveStats({ initialData }: LiveStatsProps) {
     initialData: initialData ?? undefined,
     initialDataUpdatedAt: 0,
     staleTime: 60_000,
-    enabled: initialData !== null,
+    enabled: true,
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,
     retry: 0,
   });
 
+  const hasData = Boolean(data && !isError);
+
   useEffect(() => {
     const el = gridRef.current;
-    if (!el) {
+    if (visibleEnough || !el) {
       return undefined;
     }
 
@@ -51,7 +53,7 @@ export function LiveStats({ initialData }: LiveStatsProps) {
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [hasData, visibleEnough]);
 
   useEffect(() => {
     if (!data?.generatedAt) {
@@ -85,7 +87,7 @@ export function LiveStats({ initialData }: LiveStatsProps) {
             <h2
               id="live-stats-heading"
               className="font-extrabold tracking-tight text-[#101D35]"
-              style={{ fontSize: 'clamp(1.75rem, 3.4vw, 2.65rem)', textWrap: 'balance' }}
+              style={{ fontSize: 'clamp(1.5rem, 2.6vw, 2.05rem)', textWrap: 'balance' }}
             >
               {LANDING_CONTENT.numbers.title}
             </h2>

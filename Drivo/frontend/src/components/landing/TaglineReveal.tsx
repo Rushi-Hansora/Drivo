@@ -20,7 +20,7 @@ export function TaglineReveal() {
         <div className="max-w-[680px]">
           <h2
             id="tagline-reveal-heading"
-            className="drivo-tagline-reveal text-3xl font-semibold leading-[1.15] tracking-tight text-[#101D35] sm:text-5xl sm:leading-[1.1]"
+            className="drivo-tagline-reveal text-2xl font-semibold leading-[1.2] tracking-tight text-[#101D35] sm:text-[2.1rem] sm:leading-[1.16]"
             style={{ textWrap: 'balance' }}
           >
             {LANDING_CONTENT.taglineStatement.lines.map((line, lineIdx) => {

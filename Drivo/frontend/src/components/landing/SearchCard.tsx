@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { LANDING_CONTENT } from '@/lib/content';
+import { startRouteTransition } from '@/lib/navigation/route-loading';
 
 function formatLocalDateTimeInput(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -60,6 +61,7 @@ export function SearchCard() {
       params.set('to', Number.isNaN(toDate.getTime()) ? dropoff : toDate.toISOString());
     }
 
+    startRouteTransition();
     router.push(`/cars?${params.toString()}`);
   }
 

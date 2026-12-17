@@ -114,17 +114,17 @@ export function Hero() {
         />
       </svg>
 
-      <div className="relative z-10 mx-auto w-full max-w-[920px]">
-        <div className="mb-7 flex justify-center">
-          <DrivoLockup className="h-[46px] w-auto text-[#F8FAFC] sm:h-[58px]" />
+      <div className="relative z-10 mx-auto w-full max-w-[860px]">
+        <div className="mb-6 flex justify-center">
+          <DrivoLockup className="h-[40px] w-auto text-[#F8FAFC] sm:h-[48px]" />
         </div>
 
         <h1
           id="hero-slogan"
-          className="mx-auto font-extrabold tracking-[-0.04em] text-[#F8FAFC]"
+          className="mx-auto font-extrabold tracking-[-0.035em] text-[#F8FAFC]"
           style={{
-            fontSize: 'clamp(2.5rem, 6.4vw, 4.75rem)',
-            lineHeight: 1.02,
+            fontSize: 'clamp(1.95rem, 4.1vw, 3.25rem)',
+            lineHeight: 1.08,
             textWrap: 'balance',
           }}
         >
@@ -139,7 +139,7 @@ export function Hero() {
         </h1>
 
         <p
-          className="drivo-hero-subcopy mx-auto mt-5 max-w-[540px] text-[17px] font-normal leading-[1.6] text-[#94A3B8] sm:text-[18px]"
+          className="drivo-hero-subcopy mx-auto mt-4 max-w-[520px] text-[15.5px] font-normal leading-[1.6] text-[#94A3B8] sm:text-[16.5px]"
           style={{ textWrap: 'pretty' }}
         >
           {LANDING_CONTENT.hero.subCopy}

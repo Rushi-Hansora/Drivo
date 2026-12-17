@@ -28,7 +28,7 @@ export function WhyDrivo() {
             <h2
               id="why-drivo-heading"
               className="drivo-reveal-heading font-extrabold tracking-tight text-[#101D35]"
-              style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.85rem)', textWrap: 'balance' }}
+              style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.25rem)', textWrap: 'balance' }}
             >
               {LANDING_CONTENT.whyDrivo.title}
             </h2>

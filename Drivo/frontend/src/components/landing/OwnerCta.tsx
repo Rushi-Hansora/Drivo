@@ -29,8 +29,8 @@ export function OwnerCta() {
                 id="owner-cta-heading"
                 className="font-extrabold tracking-tight text-[#F8FAFC]"
                 style={{
-                  fontSize: 'clamp(1.9rem, 3.8vw, 2.85rem)',
-                  lineHeight: 1.08,
+                  fontSize: 'clamp(1.6rem, 2.8vw, 2.25rem)',
+                  lineHeight: 1.12,
                   textWrap: 'balance',
                 }}
               >

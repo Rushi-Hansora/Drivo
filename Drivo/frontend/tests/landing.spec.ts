@@ -181,6 +181,7 @@ test.describe('Landing page behaviors (1440px)', () => {
   }) => {
     await page.goto('/');
     const whySection = page.locator('#why-drivo');
+    await expect(whySection).toHaveCount(1);
     await expect(whySection).not.toHaveClass(/is-in/);
 
     await whySection.scrollIntoViewIfNeeded();
@@ -202,6 +203,7 @@ test.describe('Landing page behaviors (1440px)', () => {
   test('tagline word-by-word highlight reveals on scroll', async ({ page }) => {
     await page.goto('/');
     const taglineSection = page.locator('#tagline-statement');
+    await expect(taglineSection).toHaveCount(1);
     await expect(taglineSection).not.toHaveClass(/is-in/);
 
     const lastWord = taglineSection.locator('.drivo-tagline-word').last();
@@ -237,7 +239,7 @@ test.describe('Landing page behaviors (1440px)', () => {
     await page.goto('/login');
     await expect(page.getByRole('button', { name: /sign in/i }).first()).toBeVisible();
     await page.getByRole('radio', { name: 'Owner' }).click();
-    await expect(page.getByText('Grow your rental business.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Grow your rental business.' })).toBeVisible();
 
     const infiniteCount = await page.evaluate(() => {
       return document
@@ -257,6 +259,7 @@ test.describe('Landing page behaviors (1440px)', () => {
   test('HowItWorks updates --p on scroll without changing while idle', async ({ page }) => {
     await page.goto('/?intro=always');
     const how = page.locator('#how-it-works');
+    await expect(how).toHaveCount(1);
     await how.scrollIntoViewIfNeeded();
     await page.waitForTimeout(250);
 
@@ -332,5 +335,43 @@ test.describe('Landing page behaviors (1440px)', () => {
       .locator('.drivo-slogan-line-1')
       .evaluate((el) => Number(getComputedStyle(el).opacity));
     expect(sloganOpacity).toBeLessThan(0.2);
+  });
+
+  test('GSAP ScrollTrigger honors reducedMotion on HowItWorks and renders /cars studio cards cleanly', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const howContainer = page.locator('#how-it-works div[style*="--p"]').first();
+    await expect(howContainer).toHaveAttribute('style', /--p:\s*1\b/);
+    await expect(page.locator('html')).not.toHaveClass(/\blenis\b/);
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/cars?city=Ahmedabad');
+    await expect(page.locator('html')).toHaveClass(/\blenis\b/);
+    const cards = page.locator('[data-car-card]');
+    await expect(cards.first()).toBeVisible();
+    await page.waitForTimeout(450);
+    const firstOpacity = await cards.first().evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(firstOpacity).toBe(1);
+
+    // Auth/app routes keep native scrolling (Lenis cleanly unmounts on navigation)
+    await page.goto('/login');
+    await expect(page.locator('html')).not.toHaveClass(/\blenis\b/);
+  });
+
+  test('Sign in link navigates cleanly and hero slogan stays proportionally sized on 1440px', async ({
+    page,
+  }) => {
+    await page.goto('/?intro=always');
+    const sloganPx = await page
+      .locator('#hero-slogan')
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(sloganPx).toBeGreaterThanOrEqual(40);
+    expect(sloganPx).toBeLessThanOrEqual(56);
+
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('button', { name: /sign in/i }).first()).toBeVisible();
   });
 });

@@ -1,9 +1,9 @@
 'use client';
 
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useRef, useState } from 'react';
 import { DrivoMark } from '@/components/brand/DrivoMark';
 import { LANDING_CONTENT } from '@/lib/content';
-import { isReducedMotionActive } from '@/lib/motion/motion-pref';
+import { useDrivoGsap } from '@/lib/motion/gsap';
 import { cn } from '@/lib/utils';
 
 export function HowItWorks() {
@@ -11,78 +11,50 @@ export function HowItWorks() {
   const trackContainerRef = useRef<HTMLDivElement | null>(null);
   const [progress, setProgress] = useState(0);
 
-  useEffect(() => {
-    const section = sectionRef.current;
+  const applyProgress = useCallback((clamped: number) => {
     const container = trackContainerRef.current;
-    if (!section || !container) {
-      return undefined;
+    if (!container) {
+      return;
     }
+    container.style.setProperty('--p', clamped.toFixed(4));
+    setProgress((prev) =>
+      Math.abs(prev - clamped) > 0.02 || clamped === 1 || clamped === 0 ? clamped : prev,
+    );
+  }, []);
 
-    const reducedMotion = isReducedMotionActive();
-    if (reducedMotion) {
-      container.style.setProperty('--p', '1');
-      setProgress(1);
-      return undefined;
-    }
-
-    let isVisible = false;
-    let rafId = 0;
-
-    const updateProgress = () => {
-      rafId = 0;
-      const rect = section.getBoundingClientRect();
-      const viewportHeight = window.innerHeight || 800;
-      const start = viewportHeight * 0.85;
-      const end = viewportHeight * 0.25 - rect.height * 0.45;
-      const raw = (start - rect.top) / Math.max(1, start - end);
-      const clamped = Math.max(0, Math.min(1, raw));
-
-      container.style.setProperty('--p', clamped.toFixed(4));
-      setProgress((prev) =>
-        Math.abs(prev - clamped) > 0.02 || clamped === 1 || clamped === 0 ? clamped : prev,
-      );
-    };
-
-    const scheduleUpdate = () => {
-      if (!isVisible || rafId !== 0) {
+  useDrivoGsap(
+    ({ ScrollTrigger, reducedMotion }) => {
+      const section = sectionRef.current;
+      const container = trackContainerRef.current;
+      if (!section || !container) {
         return;
       }
-      rafId = window.requestAnimationFrame(updateProgress);
-    };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) {
-          return;
-        }
-        isVisible = entry.isIntersecting;
-        if (isVisible) {
-          scheduleUpdate();
-          window.addEventListener('scroll', scheduleUpdate, { passive: true });
-          window.addEventListener('resize', scheduleUpdate, { passive: true });
-        } else {
-          window.removeEventListener('scroll', scheduleUpdate);
-          window.removeEventListener('resize', scheduleUpdate);
-          if (rafId !== 0) {
-            window.cancelAnimationFrame(rafId);
-            rafId = 0;
-          }
+      if (reducedMotion) {
+        container.style.setProperty('--p', '1');
+        setProgress(1);
+        return;
+      }
+
+      ScrollTrigger.create({
+        trigger: section,
+        start: 'top 85%',
+        end: () => `+=${Math.max(1, window.innerHeight * 0.6 + section.offsetHeight * 0.45)}`,
+        scrub: true,
+        onUpdate: (self) => applyProgress(self.progress),
+        onRefresh: (self) => applyProgress(self.progress),
+      });
+    },
+    {
+      scope: sectionRef,
+      dependencies: [applyProgress],
+      onReducedMotionChange: (reduced) => {
+        if (reduced) {
+          applyProgress(1);
         }
       },
-      { threshold: 0 },
-    );
-
-    observer.observe(section);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
-      if (rafId !== 0) {
-        window.cancelAnimationFrame(rafId);
-      }
-    };
-  }, []);
+    },
+  );
 
   const totalSteps = LANDING_CONTENT.howItWorks.steps.length;
 
@@ -100,7 +72,7 @@ export function HowItWorks() {
             <h2
               id="how-it-works-heading"
               className="drivo-reveal-heading font-extrabold tracking-tight text-[#101D35]"
-              style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.85rem)', textWrap: 'balance' }}
+              style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.25rem)', textWrap: 'balance' }}
             >
               {LANDING_CONTENT.howItWorks.title}
             </h2>
