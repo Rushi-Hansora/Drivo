@@ -224,22 +224,26 @@ backend/src/
 
 ### Core Tables & Key Columns
 
-1. **`users`**: `id (UUID PK)`, `full_name`, `email (UNIQUE)`, `password_hash`, `phone`, `role (CUSTOMER | STAFF | ADMIN)`, `branch_id (FK -> branches, nullable)`, `is_active`, `created_at`, `updated_at`
-2. **`customer_profiles`**: `id (UUID PK)`, `user_id (UNIQUE FK -> users)`, `license_number`, `license_expiry`, `license_front_url`, `license_back_url`, `kyc_status (PENDING | APPROVED | REJECTED)`, `rejection_reason`, `verified_by (FK -> users, nullable)`, `verified_at`
-3. **`branches`**: `id (UUID PK)`, `name`, `address`, `city`, `state`, `postal_code`, `phone`, `email`, `opening_time`, `closing_time`, `is_active`, `created_at`
-4. **`vehicle_categories`**: `id (UUID PK)`, `name (UNIQUE)`, `description`, `base_daily_rate`, `deposit_amount`
-5. **`vehicles`**: `id (UUID PK)`, `branch_id (FK -> branches)`, `category_id (FK -> vehicle_categories)`, `make`, `model`, `year`, `license_plate (UNIQUE)`, `vin (UNIQUE)`, `transmission (AUTOMATIC | MANUAL)`, `fuel_type (PETROL | DIESEL | ELECTRIC | HYBRID)`, `seats`, `mileage`, `daily_rate_override (nullable)`, `status (AVAILABLE | RENTED | MAINTENANCE | RETIRED)`, `features (JSONB)`, `created_at`, `updated_at`
-6. **`vehicle_images`**: `id (UUID PK)`, `vehicle_id (FK -> vehicles)`, `image_url`, `is_primary`, `sort_order`
-7. **`addons`**: `id (UUID PK)`, `name`, `description`, `daily_price`, `is_active`
-8. **`promo_codes`**: `id (UUID PK)`, `code (UNIQUE)`, `discount_type (PERCENT | FIXED)`, `discount_value`, `min_booking_amount`, `valid_from`, `valid_until`, `max_uses`, `current_uses`, `is_active`
-9. **`bookings`**: `id (UUID PK)`, `booking_code (UNIQUE)`, `customer_id (FK -> users)`, `vehicle_id (FK -> vehicles)`, `pickup_branch_id (FK -> branches)`, `return_branch_id (FK -> branches)`, `promo_code_id (FK -> promo_codes, nullable)`, `pickup_at`, `return_at`, `actual_returned_at (nullable)`, `expires_at (nullable)`, `status (PENDING_PAYMENT | CONFIRMED | ACTIVE | COMPLETED | CANCELLED)`, `base_amount`, `addons_amount`, `discount_amount`, `tax_amount`, `total_amount`, `deposit_amount`, `cancellation_reason`, `created_at`, `updated_at`
+1. **`users`**: `id (UUID PK)`, `full_name`, `email (UNIQUE)`, `password_hash`, `phone`, `role (CUSTOMER | STAFF | OWNER | ADMIN)`, `branch_id (FK -> branches, nullable)`, `is_active`, `created_at`, `updated_at`
+2. **`owner_businesses`**: `id (UUID PK)`, `user_id (UNIQUE FK -> users)`, `business_name`, `business_address`, `phone`, `status (PENDING | CHANGES_REQUESTED | APPROVED | REJECTED | SUSPENDED)`, `review_message`, `flagged_fields`, `version`, `reviewed_by_id (FK -> users, nullable)`
+3. **`customer_profiles`**: `id (UUID PK)`, `user_id (UNIQUE FK -> users)`, `license_number`, `license_expiry`, `license_front_url`, `license_back_url`, `kyc_status (PENDING | APPROVED | REJECTED)`, `rejection_reason`, `verified_by (FK -> users, nullable)`, `verified_at`
+4. **`branches`**: `id (UUID PK)`, `business_id (FK -> owner_businesses, nullable)`, `name`, `address`, `area`, `city`, `state`, `postal_code`, `phone`, `email`, `opening_time`, `closing_time`, `is_active`, `created_at`
+5. **`vehicle_categories`**: `id (UUID PK)`, `name (UNIQUE)`, `description`, `base_daily_rate`, `deposit_amount`
+6. **`vehicles`**: `id (UUID PK)`, `business_id (FK -> owner_businesses, nullable)`, `branch_id (FK -> branches)`, `category_id (FK -> vehicle_categories, nullable)`, `make`, `model`, `variant`, `year`, `license_plate (UNIQUE, nullable)`, `registration_number` (partial unique when non-`ARCHIVED`), `vin (UNIQUE, nullable)`, `color`, `body_category (HATCHBACK | SEDAN | SUV | MUV | LUXURY | OTHER)`, `transmission (AUTOMATIC | MANUAL)`, `fuel_type (PETROL | DIESEL | ELECTRIC | HYBRID | CNG)`, `seats`, `luggage_bags`, `mileage`, `efficiency_value`, `efficiency_unit (KMPL | KM_PER_KG | RANGE_KM)`, `battery_kwh`, `odometer_km`, `insurance_valid_until`, `puc_valid_until`, `daily_rate_paise`, `security_deposit_paise`, `km_limit_per_day`, `extra_km_rate_paise`, `min_rental_days`, `max_rental_days`, `daily_rate_override (nullable)`, `status (AVAILABLE | RENTED | MAINTENANCE | RETIRED)`, `listing_status (DRAFT | PENDING_REVIEW | LIVE | PAUSED | REJECTED | SUSPENDED | ARCHIVED)`, `rejection_reason`, `published_at`, `version`, `features (JSONB)`, `description`, `created_at`, `updated_at`
+7. **`vehicle_images`**: `id (UUID PK)`, `vehicle_id (FK -> vehicles)`, `image_url`, `is_primary`, `sort_order`
+8. **`vehicle_photos`**: `id (UUID PK)`, `vehicle_id (FK -> vehicles)`, `slot (FRONT | REAR | SIDE | INTERIOR)`, `storage_key`, `variants (JSONB)`, `blur_data_url`, `original_bytes`, `created_at`
+9. **`vehicle_discounts`**: `id (UUID PK)`, `vehicle_id (FK -> vehicles)`, `label`, `type (PERCENT | FLAT)`, `value`, `min_rental_days`, `starts_at`, `ends_at`, `is_active`, `created_at`
+10. **`vehicle_status_events`**: `id (UUID PK)`, `vehicle_id (FK -> vehicles)`, `from_status`, `to_status`, `actor_id (FK -> users, nullable)`, `actor_role`, `reason`, `created_at`
+11. **`addons`**: `id (UUID PK)`, `name`, `description`, `daily_price`, `is_active`
+12. **`promo_codes`**: `id (UUID PK)`, `code (UNIQUE)`, `discount_type (PERCENT | FIXED)`, `discount_value`, `min_booking_amount`, `valid_from`, `valid_until`, `max_uses`, `current_uses`, `is_active`
+13. **`bookings`**: `id (UUID PK)`, `booking_code (UNIQUE)`, `customer_id (FK -> users)`, `vehicle_id (FK -> vehicles)`, `pickup_branch_id (FK -> branches)`, `return_branch_id (FK -> branches)`, `promo_code_id (FK -> promo_codes, nullable)`, `pickup_at`, `return_at`, `actual_returned_at (nullable)`, `expires_at (nullable)`, `status (PENDING_PAYMENT | CONFIRMED | ACTIVE | COMPLETED | CANCELLED)`, `base_amount`, `addons_amount`, `discount_amount`, `tax_amount`, `total_amount`, `deposit_amount`, `cancellation_reason`, `created_at`, `updated_at`
    - *Key Index*: `(vehicle_id, status, pickup_at, return_at)` for fast overlap queries.
-10. **`booking_addons`**: `id (UUID PK)`, `booking_id (FK -> bookings)`, `addon_id (FK -> addons)`, `quantity`, `unit_price`, `total_price`
-11. **`payments`**: `id (UUID PK)`, `booking_id (FK -> bookings)`, `customer_id (FK -> users)`, `amount`, `currency`, `payment_type (RENTAL | DEPOSIT | EXTRA_CHARGE | REFUND)`, `provider (STRIPE)`, `provider_payment_id`, `status (PENDING | SUCCEEDED | FAILED | REFUNDED)`, `paid_at`, `metadata (JSONB)`
-12. **`inspections`**: `id (UUID PK)`, `booking_id (FK -> bookings)`, `vehicle_id (FK -> vehicles)`, `staff_id (FK -> users)`, `type (PICKUP | RETURN)`, `odometer_reading`, `fuel_level`, `exterior_notes`, `damage_reported`, `damage_fee`, `photo_urls (JSONB)`, `inspected_at`
-13. **`maintenance_logs`**: `id (UUID PK)`, `vehicle_id (FK -> vehicles)`, `logged_by (FK -> users)`, `title`, `description`, `cost`, `scheduled_start`, `scheduled_end`, `status (SCHEDULED | IN_PROGRESS | COMPLETED)`, `completed_at`
-14. **`reviews`**: `id (UUID PK)`, `booking_id (UNIQUE FK -> bookings)`, `customer_id (FK -> users)`, `vehicle_id (FK -> vehicles)`, `rating (1-5)`, `comment`, `created_at`
-15. **`audit_logs`**: `id (UUID PK)`, `actor_id (FK -> users)`, `action`, `entity_type`, `entity_id`, `payload (JSONB)`, `created_at`
+14. **`booking_addons`**: `id (UUID PK)`, `booking_id (FK -> bookings)`, `addon_id (FK -> addons)`, `quantity`, `unit_price`, `total_price`
+15. **`payments`**: `id (UUID PK)`, `booking_id (FK -> bookings)`, `customer_id (FK -> users)`, `amount`, `currency`, `payment_type (RENTAL | DEPOSIT | EXTRA_CHARGE | REFUND)`, `provider (STRIPE)`, `provider_payment_id`, `status (PENDING | SUCCEEDED | FAILED | REFUNDED)`, `paid_at`, `metadata (JSONB)`
+16. **`inspections`**: `id (UUID PK)`, `booking_id (FK -> bookings)`, `vehicle_id (FK -> vehicles)`, `staff_id (FK -> users)`, `type (PICKUP | RETURN)`, `odometer_reading`, `fuel_level`, `exterior_notes`, `damage_reported`, `damage_fee`, `photo_urls (JSONB)`, `inspected_at`
+17. **`maintenance_logs`**: `id (UUID PK)`, `vehicle_id (FK -> vehicles)`, `logged_by (FK -> users)`, `title`, `description`, `cost`, `scheduled_start`, `scheduled_end`, `status (SCHEDULED | IN_PROGRESS | COMPLETED)`, `completed_at`
+18. **`reviews`**: `id (UUID PK)`, `booking_id (UNIQUE FK -> bookings)`, `customer_id (FK -> users)`, `vehicle_id (FK -> vehicles)`, `rating (1-5)`, `comment`, `created_at`
+19. **`audit_logs`**: `id (UUID PK)`, `actor_id (FK -> users)`, `action`, `entity_type`, `entity_id`, `payload (JSONB)`, `created_at`
 
 ---
 
@@ -271,16 +275,18 @@ backend/src/
 - `POST /api/v1/branches` — Create branch *(Admin)*
 - `PATCH /api/v1/branches/:id` — Update branch *(Admin)*
 
-### Vehicles & Categories (`/categories`, `/vehicles`)
-- `GET /api/v1/categories` — List vehicle categories *(Public)*
-- `POST /api/v1/categories` — Create category *(Admin)*
-- `PATCH /api/v1/categories/:id` — Update category *(Admin)*
-- `GET /api/v1/vehicles` — Search/filter vehicles with optional `pickupAt` & `returnAt` availability filter *(Public)*
-- `GET /api/v1/vehicles/:id` — Get vehicle details, images, and reviews *(Public)*
-- `GET /api/v1/vehicles/:id/availability` — Check availability & blocked date ranges *(Public)*
-- `POST /api/v1/vehicles` — Add new vehicle *(Admin)*
-- `PATCH /api/v1/vehicles/:id` — Update vehicle details or status *(Admin; status update also Staff)*
-- `DELETE /api/v1/vehicles/:id` — Soft-retire vehicle *(Admin)*
+### Vehicles, Listings & Moderation (`/listings`, `/vehicles`, `/owner`, `/admin`)
+- `GET /api/v1/listings/meta` — Listing enums, feature catalog, fuel efficiency units, and bounds *(Public)*
+- `GET /api/v1/vehicles` — Browse `LIVE` cars of `APPROVED` owner businesses (masked plate, city/area only, filters, max 24/page) *(Public)*
+- `GET /api/v1/vehicles/:id` — Public car detail with photos & best discount summary *(Public)*
+- `POST /api/v1/owner/vehicles` / `GET /api/v1/owner/vehicles` / `GET /api/v1/owner/vehicles/:id` / `PATCH /api/v1/owner/vehicles/:id` / `DELETE /api/v1/owner/vehicles/:id` — Owner fleet draft creation (max 10 drafts), optimistic `version` editing, and soft archival *(Approved Owner)*
+- `POST /api/v1/owner/vehicles/:id/photos` & `DELETE /api/v1/owner/vehicles/:id/photos/:photoId` — Single-photo multipart WebP pipeline (`5 MiB` max, `file-type`, `sharp` EXIF/GPS strip) & deletion (`409 LISTING_LOCKED` while live) *(Approved Owner)*
+- `GET /media/*` — Static immutable WebP vehicle photo serving (`dotfiles: deny`, `X-Content-Type-Options: nosniff`, Next.js `/media/:path*` rewrite) *(Public)*
+- `POST /api/v1/owner/vehicles/:id/submit` / `pause` / `resume` — Completeness validation, D1-governed submission, and visibility toggles *(Approved Owner)*
+- `GET /api/v1/owner/vehicles/:id/discounts` / `POST` / `PATCH /:discountId` / `DELETE /:discountId` & `GET .../price-preview` — Duration discounts & quote preview *(Approved Owner)*
+- `GET /api/v1/owner/branches` / `POST /api/v1/owner/branches` — Owner pickup branches *(Approved Owner)*
+- `GET /api/v1/admin/vehicles` / `GET /api/v1/admin/vehicles/:id` — Vehicle moderation queue and read-only detail *(Admin)*
+- `POST /api/v1/admin/vehicles/:id/approve` / `reject` / `takedown` / `reinstate` — Version-checked moderation actions with audit trail *(Admin)*
 
 ### Pricing, Add-Ons & Promo Codes (`/addons`, `/promo-codes`)
 - `GET /api/v1/addons` — List active rental add-ons *(Public)*

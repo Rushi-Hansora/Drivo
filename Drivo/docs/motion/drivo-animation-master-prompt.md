@@ -180,6 +180,11 @@ How to read it. **Ph** = phase (M1 foundation, M2 feedback and auth, M3 landing,
 | A-10 | Sign out a session (session list) | Row collapses (G-23) and a toast "Session signed out" appears | 220 ms | CSS | M2, P1 |
 | A-11 | Email sent, password reset done | Check circle draws (300 ms) then tick (200 ms), message fades in | 500 ms | SVG + CSS | M2, P1 |
 | A-12 | Session expired | Dialog G-11 over the current page, then redirect after the user confirms. No countdown animation | | CSS | M2, P0 |
+| A-13 | Panel tilt (direct attention) | Outer wrapper tilts up to 4 deg toward pointer (`perspective: 1100px`) with soft light sheen; eases back on leave. Off on reduced motion, touch, or `< 1024 px` | follows pointer, return 450 ms | GSAP `quickTo` | X2, P1 |
+| A-14 | Layered parallax (orient, depth) | Four illustration layers (`sky/horizon`, `photo`, `route/sheen`, `badge/headline`) move opposite to pointer (`6, 12, 20, 32 px`) inside `overflow: hidden`. Off on reduced motion/touch/`< 1024 px` | follows pointer | GSAP `quickTo` | X2, P1 |
+| A-15 | Role switch (orient) | Customer/Owner toggle swaps split panel side with a 3D `rotateY` turn (`0 -> 12deg -> 0`, image swap at midpoint), clears password fields, moves focus to heading, and announces politely | 520 ms | GSAP + CSS | X2, P0 |
+| A-16 | Owner step change (orient, show status) | Step 1 <-> Step 2 cross-slides 16 px with `scaleX` progress fill, updates `aria-valuenow` & "Step X of 2", and moves focus to step heading | 240 ms | CSS | X2, P0 |
+| A-17 | Scene settle (express brand) | One-time idle settle on panel layers (`12-28 px` offset, scale `1.04 -> 1`) after interactive load while form inputs stay immediately visible (`opacity: 1`). Skipped in reduced motion | 700 ms, `power3.out` | GSAP timeline | X2, P1 |
 
 ### 5.4 Customer (C). Productive, except C-16 which is expressive.
 

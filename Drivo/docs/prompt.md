@@ -475,4 +475,140 @@ This file maintains an ordered, chronological record of all user prompts and com
   - Recorded Phases `01–04` as completed baseline and mapped remaining v1 MVP scope across Phases `05–12` (starting with Phase 05: Schema Alignment, Authenticated KYC & Media RBAC Hardening).
 
 
+### 43. Set Up Hybrid GSAP & ScrollTrigger Animation System
+- **Date:** 2026-12-17
+- **Status:** Completed
+- **Prompt:**
+  > Set up GSAP (`gsap` + `@gsap/react`) for animation across Drivo using a hybrid architecture alongside existing `motion` (`LazyMotion strict`) UI transitions.
+- **Actions / Output:**
+  - Installed `gsap@^3.15.1` and `@gsap/react@^2.1.2` in `Drivo/frontend/package.json`.
+  - Created `Drivo/frontend/src/lib/motion/gsap.ts` registering `ScrollTrigger` + `useGSAP`, synchronizing `gsapDur` / `gsapEase` / `cappedStagger` directly with `src/lib/motion/tokens.ts`, and exposing `useDrivoGsap` with `gsap.context()` cleanup and `isReducedMotionActive()` + live `drivo:motion-pref` support.
+  - Upgraded `RevealRoot.tsx` (filtering out temporary Next.js `[hidden]` streaming nodes) and `HowItWorks.tsx` (`--p` scrubbed `ScrollTrigger`) to GSAP, wrapped `/cars` cards in `CarsGridAnimator.tsx` (`ScrollTrigger.batch` transform stagger), and added Section 9 (`GSAP Route Timeline & TimeScale`) to `/dev/motion` (`MotionLabClient.tsx`).
+  - Updated `.agents/rules/motion.md`, `.agents/rules/frontend-architecture.md`, `docs/implementation-specification.md`, and regenerated `docs/drivo-implementation-specification.pdf`.
+  - Verified `tsc --noEmit`, `eslint`, `motion-tokens.unit.ts` (`2/2`), `motion-and-prahari.unit.ts` (`2/2`), `npm run build` (`24` routes), and `20/20` Playwright Chromium + `@axe-core/playwright` tests.
+
+
+### 44. Set Up Lenis Smooth Scrolling Synced with GSAP ScrollTrigger
+- **Date:** 2026-12-17
+- **Status:** Completed
+- **Prompt:**
+  > Set up `lenis` smooth scrolling for public showcase pages (`/` and `/cars`) synchronized with GSAP `ScrollTrigger`.
+- **Actions / Output:**
+  - Installed `lenis@^1.3.31` in `Drivo/frontend/package.json` and added `html.lenis { scroll-behavior: auto !important; }` in `frontend/src/app/globals.css`.
+  - Created `Drivo/frontend/src/lib/motion/lenis.ts` (`createDrivoLenisOptions`, `mountDrivoLenis`, `getActiveLenis`) synchronized with `gsap.ticker`, `ScrollTrigger.update`, `-68px` sticky Navbar anchor offset, `stopInertiaOnNavigate: true`, `syncTouch: false`, and live reduced-motion / `drivo_motion` cookie checks.
+  - Created `Drivo/frontend/src/components/motion/SmoothScrollProvider.tsx` importing `lenis/dist/lenis.css` and mounted it strictly in `frontend/src/app/(public)/layout.tsx` (keeping `(auth)`, `(customer)`, `(owner)`, and `(admin)` native) plus `/dev/motion` Section 10 (`Lenis Smooth Scroll & GSAP Sync` with `data-lenis-prevent` nested box).
+  - Updated `.agents/rules/motion.md`, `.agents/rules/frontend-architecture.md`, `docs/implementation-specification.md`, regenerated `docs/drivo-implementation-specification.pdf`, added Lenis assertions in `tests/motion-tokens.unit.ts` (`3/3`) & `tests/landing.spec.ts` (`20/20`), and verified `tsc --noEmit` + `eslint` + `npm run build`.
+
+
+### 45. Route Transition Loading Overlay & Refined Landing Typography
+- **Date:** 2026-12-17
+- **Status:** Completed
+- **Prompt:**
+  > Show a loading screen immediately during client route transitions (such as clicking "Sign in" when Next.js takes ~1s to render), and reduce oversized fonts on the landing page (especially the hero slogan and large headings).
+- **Actions / Output:**
+  - Created `Drivo/frontend/src/lib/navigation/route-loading.ts` (`startRouteTransition`, `stopRouteTransition`, `subscribeRouteTransition` with 8s failsafe timeout) and `Drivo/frontend/src/app/(auth)/loading.tsx` (`AuthLoader` fallback).
+  - Updated `Drivo/frontend/src/components/ui/global-loading-overlay.tsx` with a capture-phase internal link click interceptor (`Sign in`, `Create account`, etc.) and `<Suspense>`-wrapped `RouteTransitionWatcher` (`usePathname` + `useSearchParams`) plus `popstate` reset, and wired `SearchCard.tsx` `router.push` to `startRouteTransition()`.
+  - Refined landing typography across `Hero.tsx` (`#hero-slogan` `clamp(1.95rem, 4.1vw, 3.25rem)`, tighter `DrivoLockup` & subcopy), `TaglineReveal.tsx` (`text-2xl sm:text-[2.1rem]`), `LiveStats.tsx` (`clamp(1.5rem, 2.6vw, 2.05rem)`), and `PopularCars.tsx` / `WhyDrivo.tsx` / `HowItWorks.tsx` / `OwnerCta.tsx` (`clamp(1.6rem, 2.8vw, 2.25rem)`).
+  - Added unit test in `tests/motion-and-prahari.unit.ts` (`3/3`) and Playwright check in `tests/landing.spec.ts` (`21/21`); updated `docs/implementation-specification.md` and regenerated `docs/drivo-implementation-specification.pdf`.
+
+
+### 46. Phase O0 & Phase U0 Inspection — Owner Car Listing & UI/3D Design System (No Code)
+- **Date:** 2026-12-17
+- **Status:** Completed & Approved
+- **Prompt:**
+  > Analyze `drivo-owner-listing-master-prompt.md`, `drivo-owner-listing-master-prompt.part-AB.md`, and `drivo-ui-3d-master-prompt.md`, run Phase O0/U0 inspection using parallel subagents, and present inventory, conflicts, proposed migration SQL, and implementation plan before coding.
+- **Actions / Output:**
+  - Spawned 3 parallel read-only `research` subagents inspecting backend (`package.json`, `tsconfig.json`, `schema.prisma`, `auth.middleware.ts`, `owner/`, `admin/`, `media/`, `env.ts`, `app.ts`), frontend (`package.json`, `next.config.ts`, `middleware.ts`, `ui/`, `motion/`, `brand.ts`, `content.ts`, routes), and DevOps (`docker-compose.yml`, `backend/Dockerfile`, `.github/workflows/drivo-ci.yml`, `.env.example`, `.gitignore`, tests).
+  - Compiled Found/Missing/Unclear inventory, cross-spec conflicts (photo storage LocalDisk+Sharp vs Cloudinary, INR paise vs Austin USD seed, `OwnerBusiness` + `VehicleStatus` extension, tagline, icon library, Layer B Hero 3D option), and proposed non-destructive Prisma migration SQL.
+
+### 47. Phase O1 — Database Migration, Listings Domain Logic, Seed & Unit Tests
+- **Date:** 2026-12-17
+- **Status:** Completed & Approved
+- **Prompt:**
+  > `approved` — proceed with Phase O1 (Prisma migration `20261217123733_owner_car_listing`, constraints, seed with 2 approved businesses, placeholder car photos, and 1 suspended business, status machine, `computeRentalPrice`, and unit tests).
+- **Actions / Output:**
+  - Extended `backend/prisma/schema.prisma` non-destructively (`OwnerApprovalStatus.SUSPENDED`, `FuelType.CNG`, `VehicleBodyCategory`, `EfficiencyUnit`, `ListingStatus`, `VehiclePhotoSlot`, `VehicleDiscountType`, extended `Branch`/`Vehicle`/`OwnerBusiness`/`User`, added `VehiclePhoto`, `VehicleDiscount`, `VehicleStatusEvent`).
+  - Applied migration `20261217123733_owner_car_listing` (including partial unique index `vehicles_active_registration_unique` and 4 SQL `CHECK` constraints) to `drivo_db` and `drivo_test_db`.
+  - Updated `backend/src/config/env.ts`, `backend/.env.example`, `.gitignore`, and `backend/src/modules/admin/admin.service.ts` (`SUSPENDED` status count initialization).
+  - Implemented `backend/src/modules/listings/{listing.constants.ts,registration.ts,status-machine.ts,pricing.ts}` and extended `backend/prisma/seed.ts` with 2 `APPROVED` owner businesses (`Sabarmati Drives`, `Indiranagar Fleet Co.`), 1 `SUSPENDED` owner business (`Deccan Suspended Auto`), and 5 Indian owner car listings with 4 placeholder photos each.
+  - Added 12 unit tests in `backend/tests/listings-domain.test.ts` and verified `format:check`, `typecheck`, `lint`, `prisma:seed`, `npm test` (`54/54` across 7 suites), and `npm run build`.
+
+### 48. Phase O2 — Owner, Admin & Public Vehicle Listing APIs + Supertest Integration Tests
+- **Date:** 2026-12-17
+- **Status:** Completed & Approved
+- **Prompt:**
+  > `start next phase` — execute Phase O2 (owner listing API, discounts, submit, admin moderation API, public catalogue/detail API, metadata endpoint, error codes, rate limits, audit events, and Supertest integration tests).
+- **Actions / Output:**
+  - Extended `requireApprovedOwner` in `backend/src/modules/auth/auth.middleware.ts` to attach `req.ownerBusiness` (`id`, `status`) while keeping `403 OWNER_NOT_APPROVED`.
+  - Added strict Zod validation schemas (`listing.schemas.ts`), rate limiters (`listing.rate-limiters.ts`), role-tailored & privacy-filtering serializers (`listing.serializers.ts`), and services (`listings-meta.service.ts`, `owner-vehicles.service.ts`, `admin-vehicles.service.ts`, `public-vehicles.service.ts`).
+  - Added thin Express handlers (`listings.controller.ts`) and mounted routers (`listings.routes.ts`) on `/api/v1/listings/meta`, `/api/v1/vehicles`, `/api/v1/owner/vehicles`, `/api/v1/owner/branches`, and `/api/v1/admin/vehicles`.
+  - Added 6 Supertest + PostgreSQL integration tests (`tests/listings-api.test.ts`) verifying RBAC, approval gating, cross-owner 404 isolation, mass assignment rejection, draft cap (10), optimistic concurrency (`409 VERSION_CONFLICT`), duplicate registration plate rules, incomplete submit `422` missing list, D1 on/off moderation, post-publish identity field locks (`409 LISTING_LOCKED`), discount cap/rate-cut guards (`422 DISCOUNT_EXCEEDS_LIMIT`), and public privacy masking.
+  - Verified `format:check`, `typecheck`, `lint`, `npm test` (`60/60` across 8 suites), and `npm run build`.
+
+### 49. Phase O3 — Secure Vehicle Photo Upload Pipeline, `/media/*` Serving, Docker & Trivy CI
+- **Date:** 2026-12-17
+- **Status:** Completed & Approved
+- **Prompt:**
+  > `start phase 3` — build photo upload pipeline (`multer`, `file-type`, `sharp`), `MediaStorage` / `LocalDiskStorage`, `POST/DELETE /api/v1/owner/vehicles/:id/photos`, `/media/*` serving + Next.js rewrite, Docker `drivo_uploads` volume, CI `sharp` + Trivy checks, S3 adapter migration note, and photo security tests.
+- **Actions / Output:**
+  - Installed `multer`, `@types/multer`, `sharp`, and `file-type` in `backend/`.
+  - Implemented `MediaStorage` & `LocalDiskStorage` (`media-storage.ts`), `preUploadVehicleCheck` + `parseSingleVehiclePhoto` (`vehicle-photo-upload.middleware.ts`), and `uploadVehiclePhoto` / `deleteVehiclePhoto` (`vehicle-photos.service.ts`) with semaphore concurrency (`2`), magic-byte MIME validation, SVG/text spoofing rejection, `sharp` decompression bomb limit + EXIF/GPS removal + `480`/`960`/`1600` WebP variants + `<1 KB` `blurDataUrl`, atomic transaction replacement, and clean file cleanup.
+  - Mounted `POST /api/v1/owner/vehicles/:id/photos`, `DELETE /api/v1/owner/vehicles/:id/photos/:photoId`, static `/media/*` (`dotfiles: 'deny'`, `immutable`, `nosniff`), and `/media/:path*` rewrite in `frontend/next.config.ts`.
+  - Updated `backend/Dockerfile` (`UPLOAD_DIR=/app/uploads`, `VOLUME`), `infrastructure/docker-compose.yml` (`drivo_uploads` volume), `.github/workflows/drivo-ci.yml` (`sharp` binary verification & Trivy filesystem/image scans), and `docs/storage-s3-migration.md`.
+  - Added `tests/vehicle-photos.test.ts` (3 integration tests proving 5,242,880/5,242,881 byte ceiling, spoofing/SVG/corrupt/tiny/truncated stream rejections, GPS EXIF removal, UUID filename sanitization, slot replacement file deletion, and `409 LISTING_LOCKED` on LIVE delete); full backend suite `63/63` passed across `9` files.
+
+### 50. Phase O4 — Cloudinary Media Adapter, UI/3D Primitives, Owner Fleet Portal & 6-Step Listing Wizard
+- **Date:** 2026-12-17
+- **Status:** Completed (Awaiting User Approval for Phase O5)
+- **Prompt:**
+  > `ok start next phase i am stroing images into cloudninry not s3 so make sure not implekment and aws servisec ok`
+- **Actions / Output:**
+  - Replaced `docs/storage-s3-migration.md` with `docs/storage-cloudinary.md` and implemented `CloudinaryMediaStorage` + `resolveDefaultMediaStorage()` in `backend/src/modules/listings/media-storage.ts` using existing `cloudinary` SDK (zero AWS/S3 code), keeping `sharp` server-side EXIF/GPS stripping and `LocalDiskStorage` test/dev fallback; added unit test in `tests/vehicle-photos.test.ts` (`64/64` backend tests green).
+  - Created UI/3D primitives & `<CarImage>`: `components/media/CarImage.tsx` (responsive `480`/`960`/`1600` WebP `srcSet`, blurDataUrl, silhouette fallback), `components/ui/DepthCard.tsx` (Layer A CSS pointer tilt respecting reduced motion & coarse touch), `page-header.tsx`, `status-chip.tsx`, `stepper.tsx`, `form-field.tsx`, `money-input.tsx` (rupees ↔ paise), `state-blocks.tsx`, `confirm-dialog.tsx`.
+  - Added `apiUploadXhr` (`XMLHttpRequest` progress + single-retry `401 TOKEN_EXPIRED` refresh) in `lib/api/client.ts`, `types/listings.ts`, and `lib/api/listings.ts` (`mapListingApiError`, `extractMissingChecklist`, all Owner/Admin/Public API clients).
+  - Built Owner business approval gate (`OwnerBusinessGate.tsx`) and complete Owner fleet portal: updated `(owner)/owner/page.tsx` (`SUSPENDED` dialog state + live fleet summary cards), `(owner)/owner/vehicles/page.tsx` (filter tabs, search, pause/resume/archive actions), `(owner)/owner/vehicles/new/page.tsx`, `(owner)/owner/vehicles/[id]/page.tsx` (read-only specs, rejection banner, status timeline), and 6-step mobile-first `(owner)/owner/vehicles/[id]/edit/page.tsx` (`VehicleListingWizard.tsx`, `PhotoUploader.tsx`, `OffersManager.tsx` with live server preview).
+  - Verified `backend` checks (`64/64` tests, build, lint) and `frontend` `typecheck`, `lint`, and isolated Next.js production build across all routes.
+
+### 51. Phase O5 — Admin Vehicle Moderation, Layer C 4-Photo Gallery (`/cars/[id]`), Live Catalog & E2E/A11y Verification
+- **Date:** 2026-12-17
+- **Status:** Completed (Awaiting User Approval for Phase O6)
+- **Prompt:**
+  > `start next phase`
+- **Actions / Output:**
+  - Implemented Admin Vehicle Moderation queue `(admin)/admin/vehicles/page.tsx` (tabs, status filters, search, optimistic counts) and review workbench `(admin)/admin/vehicles/[id]/page.tsx` (read-only specs, 1600px zoom lightbox, Approve with optimistic `version` check, Reject/Takedown reason dialogs, Reinstate action), plus updated `(admin)/admin/page.tsx` with Vehicle moderation navigation & `SUSPENDED` status tile.
+  - Built `src/lib/api/public-vehicles.ts` (`getPublicVehiclesServer`, `getPublicVehicleByIdServer`), `src/lib/format.ts` (server-safe `formatRupeesFromPaise`), Layer C `<VehicleGallery3D />` (`src/components/media/VehicleGallery3D.tsx` with CSS perspective `DepthCard`, smooth 4-slot `FRONT`/`SIDE`/`REAR`/`INTERIOR` crossfade, keyboard arrows/Escape zoom lightbox), and `(public)/cars/[id]/page.tsx` (privacy-safe masked plate, city/branch, active multi-day discount comparison, and upcoming booking placeholder).
+  - Wired `(public)/cars/page.tsx` and `(public)/page.tsx` + `PopularCars.tsx` to real `LIVE` backend listings with transparent studio sample fallback; extracted segment `loading.tsx` into `(admin)`, `(owner)`, and `(customer)` routes so `(public)` flushes single-tree SSR HTML without streaming duplication; fixed `LiveStats` `IntersectionObserver` dependency and `navbar.tsx` / `stepper.tsx` / `PhotoUploader.tsx` mobile `aria-label` accessibility gaps.
+  - Added `tests/listings-e2e.spec.ts` (4 Playwright E2E + `@axe-core/playwright` suites covering unapproved owner block, 390px 6-step wizard + 6 MB error, admin reject/approve loop, `/cars` filters, and `/cars/[id]` interactive gallery lightbox across `1440px` & `390px`); verified `26/26` Playwright tests (`landing.spec.ts` + `listings-e2e.spec.ts`), `typecheck`, `lint`, and motion unit tests passing.
+
+### 52. Phase O6 — Final Cross-Stack QA, Lighthouse Mobile, Security Audits & Specification Sign-off
+- **Date:** 2026-12-17
+- **Status:** Completed
+- **Prompt:**
+  > `start next phase`
+- **Actions / Output:**
+  - Executed complete backend QA (`prettier --check`, `tsc --noEmit`, `eslint`, `tsc -p tsconfig.build.json`, `vitest run` -> `64/64` tests across 9 suites passing against PostgreSQL `drivo_test_db`).
+  - Executed DevOps & security checks: validated `infrastructure/docker-compose.yml` (`default` and `--profile observability`) via `docker-compose config -q`, verified `npm audit --omit=dev` (`0` critical production vulnerabilities on both `backend` and `frontend`), and confirmed Trivy lockfile/container image scans in `.github/workflows/drivo-ci.yml`.
+  - Executed Lighthouse mobile audit (`lighthouse@13.9.0` via Playwright Chromium) on `/cars` against standalone build: Performance `87`, Accessibility `100`, Best Practices `92`, SEO `92` (`LCP = 2.1 s`, `CLS = 0.009`, `FCP = 0.9 s`, `Speed Index = 1.7 s`).
+  - Re-ran complete frontend QA (`npx next build` across 30 routes, `26/26` Playwright + `@axe-core/playwright` tests, `tsc --noEmit`, `eslint`, and `6/6` motion/Prahari unit checks) cleanly and regenerated `docs/drivo-implementation-specification.pdf`.
+
+### 53. Auth Pages 3D & GSAP Motion System (A-13 to A-17)
+- **Date:** 2026-12-17
+- **Status:** Completed
+- **Prompt:**
+  > `@[d:\sem 8 project\Drivo\docs\drivo-auth-3d-motion-prompt.part-AB.md] i give u one md implement that things` / `cuutenly not remove admin buutton otehrwise start implementing`
+- **Actions / Output:**
+  - Removed `motion` (`AppMotionProvider` & `m.*`) from `src/app/(auth)/layout.tsx` and all auth components (`auth-slider.tsx`, `auth-toast.tsx`, `form-error.tsx`, `password-strength.tsx`, `primary-button.tsx`, `signup/page.tsx`) in favor of zero-JS token-driven CSS animations in `src/app/motion.css`, reducing auth First Load JS by ~23 kB per route (`LOGIN_HAS_MOTION_CHUNK=false`).
+  - Built lazy-loaded client GSAP 3D module (`src/lib/motion/auth-gsap.ts`) and 4-layer panel stage (`src/components/auth/auth-3d-panel.tsx`) implementing **A-17** (700 ms one-time idle scene settle keeping the form usable immediately at `opacity: 1`), **A-13** (4° pointer tilt + pointer-following light sheen), **A-14** (4-layer `6/12/20/32 px` opposite-direction parallax inside `overflow: hidden`), **A-15** (520 ms `rotateY` midpoint role turn, clearing passwords and moving focus to `<h1>`), and **A-16** (240 ms Owner 2-step `16 px` slide, `scaleX` progress bar, `aria-valuenow`, and step heading focus).
+  - Updated `auth-slider.tsx` to scroll the outer document (`min-h-dvh`) cleanly on short screens without clipping buttons, wired `BRAND.tagline`, kept the `Development Quick Login` box (including `Admin`) gated by `process.env.NODE_ENV === 'development'`, darkened inactive `RoleToggle` labels to `#475569` for WCAG AA contrast, added `docs/design/tooling-log.md`, documented **A-13 to A-17** in `docs/motion/drivo-animation-master-prompt.md`, and added Section 11 to `/dev/motion`.
+  - Added Playwright specs (`tests/auth-3d-motion.spec.ts`) covering role switch password clearing/focus, Owner 2-step scroll & progress, 390 px / `reducedMotion` guards, zero infinite loops, and `@axe-core/playwright`; verified `29/29` Playwright tests, `typecheck`, `lint`, and `6/6` unit tests passing (`GSAP` core async chunks `23.82 KB` gzip total <= `40 KB` budget).
+
+
+
+
+
+
+
+
+
+
 

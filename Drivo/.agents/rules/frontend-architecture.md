@@ -16,7 +16,7 @@ Use Drivo's 4 core brand colors consistently across all UI pages, components, an
 ## App Router & Route Groups
 
 Organize `frontend/src/app/` using clear route groups:
-- `(public)/` — Landing page (`/`), fleet catalog/search showcase (`/cars`), `/terms`, `/privacy` (0 KB JS animation library on `/`; CSS-only + `IntersectionObserver` reveals via `RevealRoot`).
+- `(public)/` — Landing page (`/`), fleet catalog/search showcase (`/cars`), `/terms`, `/privacy` (uses CSS + GSAP `ScrollTrigger` reveals via `RevealRoot`, `HowItWorks`, and `CarsGridAnimator`, plus Lenis smooth scrolling via `SmoothScrollProvider` in `(public)/layout.tsx`; no `framer-motion` / `AppMotionProvider` on `/`).
 - `(auth)/` — Login, registration, password recovery, email verification (`AppMotionProvider` scoped here).
 - `(customer)/` — Customer dashboard, bookings, KYC document upload, invoices, reviews, and `/account/security` including browser Motion preference (`AppMotionProvider` scoped here).
 - `(owner)/` — Owner application status gate (`/owner/pending`, `/owner/rejected`), fleet & business dashboard (`/owner` for `APPROVED` owners), vehicles & bookings management (`AppMotionProvider` scoped here).
@@ -25,7 +25,7 @@ Organize `frontend/src/app/` using clear route groups:
 
 ## Component & State Patterns
 
-- Follow `.agents/skills/landing-page-design/SKILL.md` for public marketing surfaces (no italics, weights <= 800, crisp hierarchy, `text-wrap: balance/pretty`, honest sample labeling) and `.agents/rules/motion.md` for product motion tokens (`src/app/motion.css` & `src/lib/motion/tokens.ts`).
+- Follow `.agents/skills/landing-page-design/SKILL.md` for public marketing surfaces (no italics, weights <= 800, crisp hierarchy, `text-wrap: balance/pretty`, honest sample labeling) and `.agents/rules/motion.md` for product motion tokens (`src/app/motion.css`, `src/lib/motion/tokens.ts`, GSAP helpers in `src/lib/motion/gsap.ts`, and Lenis public smooth-scroll in `src/lib/motion/lenis.ts`).
 - Use **Tailwind CSS** and shared primitives under `src/components/ui/` (`Button`, `ActionButton`, `Collapsible`, `Price`, `sonner` `Toaster`, `DrivoLoader`); keep domain widgets (`VehicleCard`, `HoldCountdown`, `BookingTimeline`, `InspectionChecklist`) modular and reusable.
 - Use `DrivoLoader` (`src/components/ui/DrivoLoader.tsx`) for protected route async loading indicators without flashing full-screen loaders on public landing SSR.
 - Use **TanStack Query** (`@tanstack/react-query`) for server state, caching, and polling (`LiveStats` `/api/v1/public/stats`).
