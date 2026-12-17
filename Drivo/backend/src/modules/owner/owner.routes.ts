@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 import { validateRequest } from '../../middleware/validateRequest';
-import { requireAuth, requireRole } from '../auth/auth.middleware';
+import { requireApprovedOwner, requireAuth, requireRole } from '../auth/auth.middleware';
+import { ownerBranchesRouter, ownerVehiclesRouter } from '../listings/listings.routes';
 import { getOwnerBusinessHandler, resubmitOwnerBusinessHandler } from './owner.controller';
 import { resubmitBusinessSchema } from './owner.schemas';
 
@@ -15,5 +16,8 @@ ownerRouter.patch(
   validateRequest({ body: resubmitBusinessSchema }),
   resubmitOwnerBusinessHandler,
 );
+
+ownerRouter.use('/vehicles', requireApprovedOwner, ownerVehiclesRouter);
+ownerRouter.use('/branches', requireApprovedOwner, ownerBranchesRouter);
 
 export { ownerRouter };

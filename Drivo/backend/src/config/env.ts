@@ -54,6 +54,11 @@ const envSchema = z
     CLOUDINARY_API_KEY: z.string().trim().optional().default(''),
     CLOUDINARY_API_SECRET: z.string().trim().optional().default(''),
     CLOUDINARY_UPLOAD_FOLDER: z.string().trim().min(1).default('drivo'),
+
+    UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
+    MEDIA_PUBLIC_BASE_URL: z.string().trim().min(1).default('/media'),
+    LISTING_REVIEW_REQUIRED: booleanFromEnv,
+    MAX_PHOTO_BYTES: z.coerce.number().int().positive().max(5_242_880).default(5_242_880),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production' && !data.COOKIE_SECURE) {

@@ -108,6 +108,9 @@ services:
 volumes:
   drivo_postgres_data:
     driver: local
+  # Mount at /app/uploads (UPLOAD_DIR) when running containerized backend
+  drivo_uploads:
+    driver: local
   drivo_tempo_data:
     driver: local
   drivo_loki_data:

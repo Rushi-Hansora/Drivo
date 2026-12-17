@@ -232,6 +232,7 @@ export async function listOwnerApplications(query: ListOwnerApplicationsQuery) {
     CHANGES_REQUESTED: 0,
     APPROVED: 0,
     REJECTED: 0,
+    SUSPENDED: 0,
   };
   for (const row of groupedCounts) {
     counts[row.status] = row._count._all;

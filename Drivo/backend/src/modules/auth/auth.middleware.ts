@@ -1,4 +1,4 @@
-import type { UserRole } from '@prisma/client';
+import type { OwnerApprovalStatus, UserRole } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/appError';
@@ -12,9 +12,15 @@ export interface AuthContext {
   emailVerified: boolean;
 }
 
+export interface ApprovedOwnerBusinessContext {
+  id: string;
+  status: OwnerApprovalStatus;
+}
+
 declare module 'express-serve-static-core' {
   interface Request {
     auth?: AuthContext;
+    ownerBusiness?: ApprovedOwnerBusinessContext;
   }
 }
 
@@ -148,6 +154,11 @@ export async function requireApprovedOwner(
       );
       return;
     }
+
+    req.ownerBusiness = {
+      id: business.id,
+      status: business.status,
+    };
 
     next();
   } catch (error) {

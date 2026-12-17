@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { validateRequest } from '../../middleware/validateRequest';
 import { requireAuth, requireRecentAuth, requireRole } from '../auth/auth.middleware';
+import { adminVehiclesRouter } from '../listings/listings.routes';
 import {
   approveOwnerApplicationHandler,
   getOwnerApplicationDetailHandler,
@@ -82,5 +83,7 @@ adminRouter.patch(
 );
 
 adminRouter.post('/notifications/read-all', markAllNotificationsReadHandler);
+
+adminRouter.use('/vehicles', adminVehiclesRouter);
 
 export { adminRouter };

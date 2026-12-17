@@ -64,6 +64,10 @@ enum SecurityEventType {
   OWNER_APPROVED
   OWNER_CHANGES_REQUESTED
   OWNER_REJECTED
+  VEHICLE_APPROVED
+  VEHICLE_REJECTED
+  VEHICLE_TAKEDOWN
+  VEHICLE_REINSTATED
 }
 
 enum OwnerApprovalStatus {
@@ -71,6 +75,7 @@ enum OwnerApprovalStatus {
   CHANGES_REQUESTED
   APPROVED
   REJECTED
+  SUSPENDED
 }
 
 enum OwnerReviewAction {
@@ -100,8 +105,46 @@ enum Transmission {
 enum FuelType {
   PETROL
   DIESEL
+  CNG
   ELECTRIC
   HYBRID
+}
+
+enum VehicleBodyCategory {
+  HATCHBACK
+  SEDAN
+  SUV
+  MUV
+  LUXURY
+  OTHER
+}
+
+enum EfficiencyUnit {
+  KMPL
+  KM_PER_KG
+  RANGE_KM
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  LIVE
+  PAUSED
+  REJECTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum VehiclePhotoSlot {
+  FRONT
+  REAR
+  SIDE
+  INTERIOR
+}
+
+enum VehicleDiscountType {
+  PERCENT
+  FLAT
 }
 
 enum VehicleStatus {
@@ -184,6 +227,7 @@ model User {
   reviewedBusinesses  OwnerBusiness[]      @relation("OwnerReviewedByAdmin")
   ownerReviewEvents   OwnerReviewEvent[]
   notifications       Notification[]
+  vehicleStatusEvents VehicleStatusEvent[]
 
   @@index([role])
   @@index([status])
@@ -284,25 +328,29 @@ model CustomerProfile {
 
 model Branch {
   id          String   @id @default(uuid()) @db.Uuid
+  businessId  String?  @map("business_id") @db.Uuid
   name        String
   address     String
+  area        String?
   city        String
-  state       String
+  state       String   @default("")
   postalCode  String   @map("postal_code")
-  phone       String
-  email       String
-  openingTime String   @map("opening_time")
-  closingTime String   @map("closing_time")
+  phone       String   @default("")
+  email       String   @default("")
+  openingTime String   @default("08:00") @map("opening_time")
+  closingTime String   @default("20:00") @map("closing_time")
   isActive    Boolean  @default(true) @map("is_active")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
+  business       OwnerBusiness? @relation(fields: [businessId], references: [id], onDelete: Restrict)
   staff          User[]
   vehicles       Vehicle[]
-  pickupBookings Booking[] @relation("PickupBranch")
-  returnBookings Booking[] @relation("ReturnBranch")
+  pickupBookings Booking[]      @relation("PickupBranch")
+  returnBookings Booking[]      @relation("ReturnBranch")
 
   @@unique([name, city])
+  @@index([businessId])
   @@index([city, isActive])
   @@map("branches")
 }
@@ -322,27 +370,54 @@ model VehicleCategory {
 }
 
 model Vehicle {
-  id                String        @id @default(uuid()) @db.Uuid
-  branchId          String        @map("branch_id") @db.Uuid
-  categoryId        String        @map("category_id") @db.Uuid
-  make              String
-  model             String
-  year              Int
-  licensePlate      String        @unique @map("license_plate")
-  vin               String        @unique
-  transmission      Transmission
-  fuelType          FuelType      @map("fuel_type")
-  seats             Int
-  mileage           Int           @default(0)
-  dailyRateOverride Decimal?      @map("daily_rate_override") @db.Decimal(10, 2)
-  status            VehicleStatus @default(AVAILABLE)
-  features          Json          @default("[]")
-  createdAt         DateTime      @default(now()) @map("created_at")
-  updatedAt         DateTime      @updatedAt @map("updated_at")
+  id                   String               @id @default(uuid()) @db.Uuid
+  businessId           String?              @map("business_id") @db.Uuid
+  branchId             String?              @map("branch_id") @db.Uuid
+  categoryId           String?              @map("category_id") @db.Uuid
+  make                 String?
+  model                String?
+  variant              String?
+  year                 Int?
+  registrationNumber   String?              @map("registration_number")
+  color                String?
+  bodyCategory         VehicleBodyCategory? @map("body_category")
+  licensePlate         String?              @unique @map("license_plate")
+  vin                  String?              @unique
+  transmission         Transmission?
+  fuelType             FuelType?            @map("fuel_type")
+  seats                Int?
+  luggageBags          Int?                 @map("luggage_bags")
+  efficiencyValue      Decimal?             @map("efficiency_value") @db.Decimal(6, 2)
+  efficiencyUnit       EfficiencyUnit?      @map("efficiency_unit")
+  batteryKwh           Decimal?             @map("battery_kwh") @db.Decimal(6, 2)
+  mileage              Int                  @default(0)
+  odometerKm           Int?                 @map("odometer_km")
+  insuranceValidUntil  DateTime?            @map("insurance_valid_until")
+  pucValidUntil        DateTime?            @map("puc_valid_until")
+  dailyRateOverride    Decimal?             @map("daily_rate_override") @db.Decimal(10, 2)
+  dailyRatePaise       Int?                 @map("daily_rate_paise")
+  securityDepositPaise Int                  @default(0) @map("security_deposit_paise")
+  kmLimitPerDay        Int?                 @map("km_limit_per_day")
+  extraKmRatePaise     Int?                 @map("extra_km_rate_paise")
+  minRentalDays        Int                  @default(1) @map("min_rental_days")
+  maxRentalDays        Int?                 @map("max_rental_days")
+  description          String?
+  status               VehicleStatus        @default(AVAILABLE)
+  listingStatus        ListingStatus        @default(DRAFT) @map("listing_status")
+  rejectionReason      String?              @map("rejection_reason")
+  publishedAt          DateTime?            @map("published_at")
+  version              Int                  @default(1)
+  features             Json                 @default("[]")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
 
-  branch          Branch           @relation(fields: [branchId], references: [id], onDelete: Restrict)
-  category        VehicleCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  business        OwnerBusiness?       @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  branch          Branch?              @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  category        VehicleCategory?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images          VehicleImage[]
+  photos          VehiclePhoto[]
+  discounts       VehicleDiscount[]
+  statusEvents    VehicleStatusEvent[]
   bookings        Booking[]
   inspections     Inspection[]
   maintenanceLogs MaintenanceLog[]
@@ -350,7 +425,61 @@ model Vehicle {
 
   @@index([branchId, status])
   @@index([categoryId])
+  @@index([listingStatus, fuelType])
+  @@index([listingStatus, dailyRatePaise])
+  @@index([businessId, listingStatus])
   @@map("vehicles")
+}
+
+model VehiclePhoto {
+  id            String           @id @default(uuid()) @db.Uuid
+  vehicleId     String           @map("vehicle_id") @db.Uuid
+  slot          VehiclePhotoSlot
+  storageKey    String           @map("storage_key")
+  variants      Json
+  blurDataUrl   String           @map("blur_data_url")
+  originalBytes Int              @map("original_bytes")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, slot])
+  @@map("vehicle_photos")
+}
+
+model VehicleDiscount {
+  id            String              @id @default(uuid()) @db.Uuid
+  vehicleId     String              @map("vehicle_id") @db.Uuid
+  label         String
+  type          VehicleDiscountType
+  value         Int
+  minRentalDays Int                 @default(1) @map("min_rental_days")
+  startsAt      DateTime?           @map("starts_at")
+  endsAt        DateTime?           @map("ends_at")
+  isActive      Boolean             @default(true) @map("is_active")
+  createdAt     DateTime            @default(now()) @map("created_at")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, isActive])
+  @@map("vehicle_discounts")
+}
+
+model VehicleStatusEvent {
+  id         String         @id @default(uuid()) @db.Uuid
+  vehicleId  String         @map("vehicle_id") @db.Uuid
+  fromStatus ListingStatus? @map("from_status")
+  toStatus   ListingStatus  @map("to_status")
+  actorId    String         @map("actor_id") @db.Uuid
+  actorRole  UserRole       @map("actor_role")
+  reason     String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  actor   User    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId, createdAt])
+  @@map("vehicle_status_events")
 }
 
 model VehicleImage {
@@ -571,6 +700,8 @@ model OwnerBusiness {
   reviewedBy    User?              @relation("OwnerReviewedByAdmin", fields: [reviewedById], references: [id], onDelete: SetNull)
   reviewEvents  OwnerReviewEvent[]
   notifications Notification[]
+  branches      Branch[]
+  vehicles      Vehicle[]
 
   @@index([status, submittedAt])
   @@map("owner_businesses")
