@@ -1,0 +1,11 @@
+# Logs and headless browser diagnostics
+*.log
+debug.log
+npm-debug.log*
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/
+.idea/

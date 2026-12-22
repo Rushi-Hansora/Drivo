@@ -96,7 +96,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./observability/grafana/dashboards:/etc/grafana/provisioning/dashboards/json:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - drivo_grafana_data:/var/lib/grafana
     ports:
       - "3001:3000" # Grafana UI (avoids Next.js port 3000)
