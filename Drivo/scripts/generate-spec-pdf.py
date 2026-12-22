@@ -26,6 +26,31 @@ SPECS = [
         ROOT_DIR / "docs" / "drivo-auth-specification.pdf",
         "Drivo — Authentication Architecture & Trade-Offs Specification",
     ),
+    (
+        ROOT_DIR / "docs" / "guide-evaluation-roadmap.md",
+        ROOT_DIR / "docs" / "drivo-guide-evaluation-roadmap.pdf",
+        "Drivo — Project Evaluation Roadmap & Feature Walkthrough Guide",
+    ),
+    (
+        ROOT_DIR / "docs" / "tech-stack-study-guide.md",
+        ROOT_DIR / "docs" / "drivo-tech-stack-study-guide.pdf",
+        "Drivo — Technology Stack, Alternatives & Trade-Offs Study Guide",
+    ),
+    (
+        ROOT_DIR / "docs" / "srs-specification.md",
+        ROOT_DIR / "docs" / "drivo-srs-specification.pdf",
+        "Drivo — Software Requirements Specification (SRS) with Prahari Add-On",
+    ),
+    (
+        ROOT_DIR / "docs" / "database-schema-specification.md",
+        ROOT_DIR / "docs" / "drivo-database-schema.pdf",
+        "Drivo — PostgreSQL 16 & Prisma Database Schema Specification",
+    ),
+    (
+        ROOT_DIR / "docs" / "system-architecture-specification.md",
+        ROOT_DIR / "docs" / "drivo-system-architecture.pdf",
+        "Drivo — System Architecture, Security & Prahari Integration Specification",
+    ),
 ]
 
 BROWSER_CANDIDATES = [
@@ -114,6 +139,17 @@ def markdown_to_html(md_text: str) -> str:
             i += 1
             continue
 
+        if stripped.startswith("<figure"):
+            close_lists()
+            fig_lines = [line]
+            while "</figure>" not in line and i + 1 < len(lines):
+                i += 1
+                line = lines[i]
+                fig_lines.append(line)
+            out.append("\n".join(fig_lines))
+            i += 1
+            continue
+
         if stripped == "---":
             close_lists()
             out.append("<hr />")
@@ -195,6 +231,9 @@ def build_document(title: str, body_html: str) -> str:
     hr {{ border: none; border-top: 1px solid #e2e8f0; margin: 12px 0; }}
     blockquote {{ border-left: 3px solid #64748b; margin: 8px 0; padding: 4px 12px; color: #334155; background: #f8fafc; }}
     a {{ color: #2563eb; text-decoration: none; }}
+    figure.srs-diagram {{ margin: 12px 0 16px 0; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; text-align: center; page-break-inside: avoid; break-inside: avoid; }}
+    figure.srs-diagram svg {{ width: 100%; height: auto; max-height: 520px; display: block; margin: 0 auto; }}
+    figure.srs-diagram figcaption {{ margin-top: 8px; font-size: 8.8pt; font-weight: 600; color: #334155; }}
   </style>
 </head>
 <body>
