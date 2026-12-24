@@ -51,6 +51,11 @@ SPECS = [
         ROOT_DIR / "docs" / "drivo-system-architecture.pdf",
         "Drivo — System Architecture, Security & Prahari Integration Specification",
     ),
+    (
+        ROOT_DIR / "docs" / "drivo-full-database-diagram.md",
+        ROOT_DIR / "docs" / "drivo-full-database-diagram.pdf",
+        "Drivo — Complete Visual Database Schema & ER Diagrams",
+    ),
 ]
 
 BROWSER_CANDIDATES = [
@@ -275,7 +280,10 @@ def render_pdf(browser: Path, md_path: Path, pdf_path: Path, title: str) -> None
 
 def main() -> int:
     browser = find_browser()
+    targets = {arg.lower() for arg in sys.argv[1:]}
     for md_path, pdf_path, title in SPECS:
+        if targets and md_path.stem.lower() not in targets and pdf_path.stem.lower() not in targets:
+            continue
         if md_path.exists():
             render_pdf(browser, md_path, pdf_path, title)
     return 0
