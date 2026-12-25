@@ -59,6 +59,12 @@ const envSchema = z
     MEDIA_PUBLIC_BASE_URL: z.string().trim().min(1).default('/media'),
     LISTING_REVIEW_REQUIRED: booleanFromEnv,
     MAX_PHOTO_BYTES: z.coerce.number().int().positive().max(5_242_880).default(5_242_880),
+    // Added 2026-12-25 (Ticket KYC-01)
+    KYC_ENCRYPTION_KEY: z.string().trim().optional().default(''),
+    KYC_HASH_KEY: z.string().trim().optional().default(''),
+    KYC_MIN_DRIVER_AGE: z.coerce.number().int().min(18).max(60).default(18),
+    KYC_SIGNED_URL_TTL_SECONDS: z.coerce.number().int().min(30).max(300).default(120),
+    PRAHARI_OCR_ENABLED: booleanFromEnv,
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production' && !data.COOKIE_SECURE) {
@@ -67,6 +73,23 @@ const envSchema = z
         path: ['COOKIE_SECURE'],
         message: 'COOKIE_SECURE must be true in production',
       });
+    }
+    if (data.NODE_ENV === 'production') {
+      // Added 2026-12-25 (Ticket KYC-01): Require strong KYC PII keys in production
+      if (data.KYC_ENCRYPTION_KEY.length < 32) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['KYC_ENCRYPTION_KEY'],
+          message: 'KYC_ENCRYPTION_KEY must be at least 32 characters in production',
+        });
+      }
+      if (data.KYC_HASH_KEY.length < 32) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['KYC_HASH_KEY'],
+          message: 'KYC_HASH_KEY must be at least 32 characters in production',
+        });
+      }
     }
   });
 

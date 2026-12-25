@@ -68,6 +68,15 @@ enum SecurityEventType {
   VEHICLE_REJECTED
   VEHICLE_TAKEDOWN
   VEHICLE_REINSTATED
+  // Added 2026-12-25 (Ticket KYC-01)
+  KYC_SUBMITTED
+  KYC_RESUBMITTED
+  KYC_APPROVED
+  KYC_CHANGES_REQUESTED
+  KYC_REJECTED
+  KYC_DOC_VIEWED
+  BOOKING_KYC_VERIFIED
+  BOOKING_KYC_FLAGGED
 }
 
 enum OwnerApprovalStatus {
@@ -89,12 +98,57 @@ enum OwnerReviewAction {
 enum NotificationType {
   OWNER_PENDING_APPROVAL
   OWNER_RESUBMITTED
+  // Added 2026-12-25 (Ticket KYC-01)
+  KYC_PENDING_APPROVAL
+  KYC_RESUBMITTED
+  BOOKING_KYC_FLAGGED
 }
 
+// Updated 2026-12-25 (Ticket KYC-01)
 enum KycStatus {
+  NOT_SUBMITTED
   PENDING
+  CHANGES_REQUESTED
   APPROVED
   REJECTED
+}
+
+enum LicenseVehicleClass {
+  LMV
+  LMV_NT
+  MCWG_LMV
+  HMV_LMV
+}
+
+enum SecondaryIdType {
+  AADHAAR_MASKED
+  PAN 
+  PASSPORT
+  VOTER_ID
+}
+
+enum KycDocumentSlot {
+  LICENSE_FRONT
+  LICENSE_BACK
+  SECONDARY_ID
+  SELFIE
+}
+
+enum KycReviewAction {
+  SUBMITTED
+  RESUBMITTED
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+  OWNER_VERIFIED
+  OWNER_FLAGGED
+}
+
+enum OwnerKycCheckStatus {
+  NOT_REQUIRED
+  PENDING_CHECK
+  VERIFIED
+  FLAGGED 
 }
 
 enum Transmission {
@@ -228,6 +282,10 @@ model User {
   ownerReviewEvents   OwnerReviewEvent[]
   notifications       Notification[]
   vehicleStatusEvents VehicleStatusEvent[]
+  // Added 2026-12-25 (Ticket KYC-01)
+  kycReviewEvents     KycReviewEvent[]     @relation("KycReviewActor")
+  ownerKycChecks      Booking[]  @relation("OwnerKycVerifiedBookings")
+  
 
   @@index([role])
   @@index([status])
@@ -305,26 +363,95 @@ model SecurityEvent {
   @@map("security_events")
 }
 
+// Updated 2026-12-25 (Ticket KYC-01): Two-Tier Customer KYC & Free Prahari schema extensions
 model CustomerProfile {
-  id              String    @id @default(uuid()) @db.Uuid
-  userId          String    @unique @map("user_id") @db.Uuid
-  licenseNumber   String?   @map("license_number")
-  licenseExpiry   DateTime? @map("license_expiry")
-  licenseFrontUrl String?   @map("license_front_url")
-  licenseBackUrl  String?   @map("license_back_url")
-  kycStatus       KycStatus @default(PENDING) @map("kyc_status")
-  rejectionReason String?   @map("rejection_reason")
-  verifiedById    String?   @map("verified_by") @db.Uuid
-  verifiedAt      DateTime? @map("verified_at")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  id                    String               @id @default(uuid()) @db.Uuid
+  userId                String               @unique @map("user_id") @db.Uuid
+  fullNameOnLicense     String?              @map("full_name_on_license")
+  dateOfBirth           DateTime?            @map("date_of_birth")
+  addressLine           String?              @map("address_line")
+  city                  String?
+  state                 String?
+  postalCode            String?              @map("postal_code")
+  licenseNumber         String?              @map("license_number")
+  licenseNumberEnc      String?              @map("license_number_enc")
+  licenseNumberMasked   String?              @map("license_number_masked")
+  licenseHash           String?              @unique @map("license_hash")
+  licenseIssuingState   String?              @map("license_issuing_state")
+  licenseVehicleClass   LicenseVehicleClass? @map("license_vehicle_class")
+  licenseIssueDate      DateTime?            @map("license_issue_date")
+  licenseExpiry         DateTime?            @map("license_expiry")
+  licenseFrontUrl       String?              @map("license_front_url")
+  licenseBackUrl        String?              @map("license_back_url")
+  secondaryIdType       SecondaryIdType?     @map("secondary_id_type")
+  secondaryIdLast4      String?              @map("secondary_id_last4") @db.VarChar(4)
+  emergencyContactName  String?              @map("emergency_contact_name")
+  emergencyContactPhone String?              @map("emergency_contact_phone")
+  emergencyContactRel   String?              @map("emergency_contact_rel")
+  consentAcceptedAt     DateTime?            @map("consent_accepted_at")
+  kycStatus             KycStatus            @default(NOT_SUBMITTED) @map("kyc_status")
+  reviewMessage         String?              @map("review_message")
+  rejectionReason       String?              @map("rejection_reason")
+  flaggedFields         String[]             @default([]) @map("flagged_fields")
+  prahariReport         Json?                @map("prahari_report")
+  submittedAt           DateTime?            @map("submitted_at")
+  verifiedById          String?              @map("verified_by") @db.Uuid
+  verifiedAt            DateTime?            @map("verified_at")
+  version               Int                  @default(1)
+  createdAt             DateTime             @default(now()) @map("created_at")
+  updatedAt             DateTime             @updatedAt @map("updated_at")
 
-  user       User  @relation("CustomerUserProfile", fields: [userId], references: [id], onDelete: Cascade)
-  verifiedBy User? @relation("VerifiedByStaff", fields: [verifiedById], references: [id], onDelete: SetNull)
+  user         User             @relation("CustomerUserProfile", fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy   User?            @relation("VerifiedByStaff", fields: [verifiedById], references: [id], onDelete: SetNull)
+  documents    KycDocument[]
+  reviewEvents KycReviewEvent[]
 
-  @@index([kycStatus])
+  @@index([kycStatus, submittedAt])
   @@map("customer_profiles")
 }
+
+model KycDocument {
+  id           String          @id @default(uuid()) @db.Uuid
+  profileId    String          @map("profile_id") @db.Uuid
+  slot         KycDocumentSlot
+  storageKey   String          @map("storage_key")
+  sha256       String
+  dHash        String          @map("d_hash")
+  width        Int
+  height       Int
+  blurVariance Float           @map("blur_variance")
+  glareRatio   Float           @map("glare_ratio")
+  blurDataUrl  String          @map("blur_data_url")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  profile CustomerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, slot])
+  @@index([sha256])
+  @@map("kyc_documents")
+}
+
+model KycReviewEvent {
+  id        String          @id @default(uuid()) @db.Uuid
+  profileId String          @map("profile_id") @db.Uuid
+  bookingId String?         @map("booking_id") @db.Uuid
+  actorId   String?         @map("actor_id") @db.Uuid
+  action    KycReviewAction
+  message   String?
+  fields    String[]        @default([])
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  profile CustomerProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  booking Booking?        @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  actor   User?           @relation("KycReviewActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([profileId, createdAt])
+  @@index([bookingId, createdAt])
+  @@map("kyc_review_events")
+}
+
+
 
 model Branch {
   id          String   @id @default(uuid()) @db.Uuid
@@ -548,6 +675,11 @@ model Booking {
   totalAmount        Decimal       @map("total_amount") @db.Decimal(10, 2)
   depositAmount      Decimal       @default(0) @map("deposit_amount") @db.Decimal(10, 2)
   cancellationReason String?       @map("cancellation_reason")
+  // Added 2026-12-25 (Ticket KYC-01): Tier-2 Owner rental handover KYC check
+  ownerKycStatus       OwnerKycCheckStatus @default(PENDING_CHECK) @map("owner_kyc_status")
+  ownerKycVerifiedById String?             @map("owner_kyc_verified_by_id") @db.Uuid
+  ownerKycVerifiedAt   DateTime?           @map("owner_kyc_verified_at")
+  ownerKycNotes        String?             @map("owner_kyc_notes")
   createdAt          DateTime      @default(now()) @map("created_at")
   updatedAt          DateTime      @updatedAt @map("updated_at")
 
@@ -560,11 +692,14 @@ model Booking {
   payments      Payment[]
   inspections   Inspection[]
   review        Review?
+  ownerKycVerifiedBy User?            @relation("OwnerKycVerifiedBookings", fields: [ownerKycVerifiedById], references: [id], onDelete: SetNull)
+  kycReviewEvents    KycReviewEvent[]
 
   @@index([vehicleId, status, pickupAt, returnAt])
   @@index([customerId, status])
   @@index([pickupBranchId, pickupAt])
   @@map("bookings")
+  @@index([ownerKycStatus])
 }
 
 model BookingAddon {
