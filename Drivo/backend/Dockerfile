@@ -18,7 +18,9 @@ ENV UPLOAD_DIR=/app/uploads
 WORKDIR /app
 
 RUN addgroup -g 1001 -S nodejs && adduser -S nodejs -u 1001 \
-  && mkdir -p /app/uploads && chown -R nodejs:nodejs /app/uploads
+  && mkdir -p /app/uploads && chown -R nodejs:nodejs /app/uploads \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx \
+  && rm -rf /usr/local/lib/node_modules/npm
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
@@ -30,4 +32,4 @@ VOLUME ["/app/uploads"]
 USER nodejs
 EXPOSE 5000
 
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]
+CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && node dist/server.js"]

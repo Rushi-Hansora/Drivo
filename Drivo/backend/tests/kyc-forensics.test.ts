@@ -74,7 +74,6 @@ describe('prahari free sharp image forensics & anti-duplicate hashing', () => {
     const hashARecompressed = await computeDHash(cardARecompressed);
     expect(hammingDistanceHex(hashA, hashARecompressed)).toBeLessThanOrEqual(5);
     expect(() => hammingDistanceHex('zzzzzzzzzzzzzzzz', hashA)).toThrow();
-        expect(() => hammingDistanceHex('zzzzzzzzzzzzzzzz', hashA)).toThrow();
 
     expect(() =>
       assertDistinctSlotImage({
