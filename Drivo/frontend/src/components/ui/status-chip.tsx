@@ -67,6 +67,32 @@ const STATUS_MAP: Record<string, StatusStyle> = {
     classes: 'border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B]',
     Icon: Archive,
   },
+  // Added 2026-12-30 (Ticket KYC-05)
+  NOT_SUBMITTED: {
+    label: 'Not started',
+    classes: 'border-[#CBD5E1] bg-[#F1F5F9] text-[#475569]',
+    Icon: FileEdit,
+  },
+  PENDING_CHECK: {
+    label: 'Handover check due',
+    classes: 'border-amber-300 bg-amber-50 text-[#92400E]',
+    Icon: Clock,
+  },
+  VERIFIED: {
+    label: 'Verified',
+    classes: 'border-[#00C2B8]/40 bg-[#E6FAF9] text-[#007A74]',
+    Icon: CheckCircle2,
+  },
+  FLAGGED: {
+    label: 'Flagged',
+    classes: 'border-[#DC2626]/35 bg-red-50 text-[#DC2626]',
+    Icon: XCircle,
+  },
+  NOT_REQUIRED: {
+    label: 'Not required',
+    classes: 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]',
+    Icon: CheckCircle2,
+  },
 };
 
 export function StatusChip({ status, className }: { status: string; className?: string }) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Building2, LogOut, Shield, UserCheck } from 'lucide-react';
+import { Bell, Building2, LogOut, Shield, ShieldCheck, UserCheck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -180,6 +180,20 @@ export function Navbar() {
                       >
                         <Building2 className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
                         <span className="sr-only sm:not-sr-only sm:inline">Owners</span>
+                      </Button>
+                    </Link>
+
+                    <Link href="/admin/kyc">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={cn(
+                          'gap-1.5 text-[#101D35]',
+                          pathname?.startsWith('/admin/kyc') && 'bg-white font-semibold',
+                        )}
+                      >
+                        <ShieldCheck className="h-4 w-4 text-[#007A74]" aria-hidden="true" />
+                        <span className="sr-only sm:not-sr-only sm:inline">KYC</span>
                       </Button>
                     </Link>
 

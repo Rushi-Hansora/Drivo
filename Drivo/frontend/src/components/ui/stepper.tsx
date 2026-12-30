@@ -16,6 +16,14 @@ interface StepperProps {
   className?: string;
 }
 
+// Updated 2026-12-30 (Ticket KYC-05): adapt column count for 4-step KYC & 6-step listing wizards
+const DESKTOP_COLS_CLASS: Record<number, string> = {
+  3: 'md:grid-cols-3',
+  4: 'md:grid-cols-4',
+  5: 'md:grid-cols-5',
+  6: 'md:grid-cols-6',
+};
+
 export function Stepper({ steps, currentStep, onStepSelect, className }: StepperProps) {
   const current = steps.find((s) => s.id === currentStep) ?? steps[0];
   const currentIndex = Math.max(
@@ -73,7 +81,9 @@ export function Stepper({ steps, currentStep, onStepSelect, className }: Stepper
       </div>
 
       {/* Desktop full horizontal stepper */}
-      <ol className="hidden grid-cols-6 gap-2 md:grid">
+      <ol
+        className={cn('hidden gap-2 md:grid', DESKTOP_COLS_CLASS[steps.length] ?? 'md:grid-cols-6')}
+      >
         {steps.map((step, index) => {
           const isActive = step.id === currentStep;
           return (

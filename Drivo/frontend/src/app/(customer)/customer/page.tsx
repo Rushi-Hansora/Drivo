@@ -13,7 +13,7 @@ import {
   User,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RoleGuard } from '@/components/auth/role-guard';
 import {
   DashboardHero,
@@ -29,6 +29,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ApiClientError, apiFetch } from '@/lib/api/client';
 import { useAuth } from '@/lib/auth/auth-store';
 import { cn } from '@/lib/utils';
+import { fetchCustomerKycRequest } from '@/lib/api/kyc';
+import type { CustomerKycResponse } from '@/types/kyc';
 
 const FLEET_PREVIEW = [
   {
@@ -63,6 +65,20 @@ function CustomerDashboardContent() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('ev-crossover');
+  // Added 2026-12-30 (Ticket KYC-05)
+  const [kycSummary, setKycSummary] = useState<CustomerKycResponse | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchCustomerKycRequest({ skipGlobalLoader: true })
+      .then((res) => {
+        if (active) setKycSummary(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleResend() {
     setSending(true);
@@ -97,10 +113,29 @@ function CustomerDashboardContent() {
     },
     {
       label: 'Driver Verification',
-      value: user?.emailVerified ? 'Verified' : 'Action Needed',
-      helper: user?.emailVerified ? 'Email verified on account' : 'Verify email to unlock instant keys',
+      value:
+        kycSummary?.kycStatus === 'APPROVED'
+          ? kycSummary.isExpired
+            ? 'Expired'
+            : 'Verified'
+          : kycSummary?.kycStatus === 'PENDING'
+            ? 'In Review'
+            : kycSummary?.kycStatus === 'CHANGES_REQUESTED'
+              ? 'Action Needed'
+              : 'Not Verified',
+      helper:
+        kycSummary?.kycStatus === 'APPROVED' && kycSummary.profile?.licenseExpiry
+          ? `Valid until ${kycSummary.profile.licenseExpiry.slice(0, 10)}`
+          : kycSummary?.kycStatus === 'CHANGES_REQUESTED'
+            ? `${kycSummary.profile?.flaggedFields.length ?? 0} flagged fields to update`
+            : 'Complete KYC for instant rentals',
       Icon: ShieldCheck,
-      accent: user?.emailVerified ? 'green' : 'amber',
+      accent:
+        kycSummary?.kycStatus === 'APPROVED' && !kycSummary.isExpired
+          ? 'green'
+          : kycSummary?.kycStatus === 'PENDING'
+            ? 'teal'
+            : 'amber',
     },
     {
       label: 'Loyalty Credits',
@@ -126,13 +161,22 @@ function CustomerDashboardContent() {
           </Badge>
         }
         actions={
-          <Link href="/account/security">
-            <Button variant="brand" size="sm" className="gap-1.5">
-              <Shield className="h-4 w-4" aria-hidden="true" />
-              Account Security
-            </Button>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/customer/kyc">
+              <Button variant="brand" size="sm" className="gap-1.5">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                {kycSummary?.kycStatus === 'APPROVED' ? 'View KYC' : 'Complete KYC'}
+              </Button>
+            </Link>
+            <Link href="/account/security">
+              <Button variant="outline" size="sm" className="gap-1.5 border-[#CBD5E1] bg-white">
+                <Shield className="h-4 w-4" aria-hidden="true" />
+                Account Security
+              </Button>
+            </Link>
+          </div>
         }
+
       />
 
       {!user?.emailVerified && (
