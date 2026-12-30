@@ -26,6 +26,9 @@ import {
   userIdParamsSchema,
 } from './admin.schemas';
 
+// Added 2026-12-29 (Ticket KYC-04)
+import { adminKycRouter } from '../kyc/kyc.routes';
+
 const adminRouter = Router();
 
 adminRouter.use(requireAuth, requireRole('ADMIN'));
@@ -85,5 +88,6 @@ adminRouter.patch(
 adminRouter.post('/notifications/read-all', markAllNotificationsReadHandler);
 
 adminRouter.use('/vehicles', adminVehiclesRouter);
+adminRouter.use('/kyc', adminKycRouter);
 
 export { adminRouter };

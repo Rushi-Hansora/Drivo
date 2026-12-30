@@ -18,6 +18,9 @@ import { ownerRouter } from './modules/owner/owner.routes';
 import { publicRouter } from './modules/public/public.routes';
 import { AppError } from './utils/appError';
 
+// Added 2026-12-29 (Ticket KYC-04)
+import { customerKycRouter, kycPrivateFilesRouter } from './modules/kyc/kyc.routes';
+
 export function createApp() {
   const app = express();
 
@@ -95,7 +98,8 @@ export function createApp() {
       next(new AppError('Media resource not found', 404, 'NOT_FOUND'));
     },
   );
-
+  app.use('/api/v1/customer/kyc', customerKycRouter);
+  app.use('/api/v1/kyc', kycPrivateFilesRouter);
   app.use('/metrics', metricsRouter);
   app.use('/api/v1/health', healthRouter);
 

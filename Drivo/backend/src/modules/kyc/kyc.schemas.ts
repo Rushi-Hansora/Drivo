@@ -248,3 +248,31 @@ export const ownerVerifyBookingKycSchema = z
 export type SubmitKycInput = z.infer<typeof submitKycSchema>;
 export type KycDocumentSlotInput = z.infer<typeof kycSlotParamsSchema>['slot'];
 export type OwnerVerifyBookingKycInput = z.infer<typeof ownerVerifyBookingKycSchema>;
+
+// Added 2026-12-29 (Ticket KYC-04)
+export const KYC_STATUS_VALUES = [
+  'NOT_SUBMITTED',
+  'PENDING',
+  'CHANGES_REQUESTED',
+  'APPROVED',
+  'REJECTED',
+] as const;
+
+export const adminListKycQuerySchema = z
+  .object({
+    status: z.enum(KYC_STATUS_VALUES).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .strict();
+
+export const privateFileTokenParamsSchema = z
+  .object({
+    token: z.string().min(10, 'Invalid document token').max(1024, 'Invalid document token'),
+  })
+  .strict();
+
+export type AdminListKycQuery = z.infer<typeof adminListKycQuerySchema>;
+export type AdminApproveKycInput = z.infer<typeof adminApproveKycSchema>;
+export type AdminRequestKycChangesInput = z.infer<typeof adminRequestKycChangesSchema>;
+export type AdminRejectKycInput = z.infer<typeof adminRejectKycSchema>;
