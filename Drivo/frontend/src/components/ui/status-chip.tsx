@@ -54,7 +54,7 @@ const STATUS_MAP: Record<string, StatusStyle> = {
   },
   REJECTED: {
     label: 'Rejected',
-    classes: 'border-[#DC2626]/30 bg-red-50 text-[#DC2626]',
+    classes: 'border-[#DC2626]/30 bg-red-50 text-[#B91C1C]',
     Icon: XCircle,
   },
   SUSPENDED: {
@@ -85,7 +85,7 @@ const STATUS_MAP: Record<string, StatusStyle> = {
   },
   FLAGGED: {
     label: 'Flagged',
-    classes: 'border-[#DC2626]/35 bg-red-50 text-[#DC2626]',
+    classes: 'border-[#DC2626]/35 bg-red-50 text-[#B91C1C]',
     Icon: XCircle,
   },
   NOT_REQUIRED: {

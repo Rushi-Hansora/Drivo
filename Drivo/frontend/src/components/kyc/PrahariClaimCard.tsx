@@ -17,7 +17,7 @@ const VERDICT_META: Record<PrahariVerdict | string, { label: string; classes: st
     },
     flagged: {
         label: 'Mismatch detected — inspect carefully',
-        classes: 'border-[#DC2626]/40 bg-red-50 text-[#DC2626]',
+        classes: 'border-[#DC2626]/40 bg-red-50 text-[#B91C1C]',
     },
     unverified: {
         label: 'Manual review required',
@@ -97,7 +97,7 @@ export function PrahariClaimCard({ report }: { report: PrahariKycReport | null }
                                 claim.status === 'verified'
                                     ? 'bg-[#E6FAF9] text-[#007A74]'
                                     : claim.status === 'mismatch'
-                                        ? 'bg-red-50 text-[#DC2626]'
+                                        ? 'bg-red-50 text-[#B91C1C]'
                                         : 'bg-[#E2E8F0] text-[#475569]',
                             )}
                         >

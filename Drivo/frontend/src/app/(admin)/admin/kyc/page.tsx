@@ -151,7 +151,7 @@ function AdminKycListContent() {
                                                     item.prahariVerdict === 'verified'
                                                         ? 'border-[#00C2B8]/40 bg-[#E6FAF9] text-[#007A74]'
                                                         : item.prahariVerdict === 'flagged'
-                                                            ? 'border-[#DC2626]/40 bg-red-50 text-[#DC2626]'
+                                                            ? 'border-[#DC2626]/40 bg-red-50 text-[#B91C1C]'
                                                             : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]',
                                                 )}
                                             >

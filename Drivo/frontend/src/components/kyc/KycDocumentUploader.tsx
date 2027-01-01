@@ -194,7 +194,7 @@ export function KycDocumentUploader({
             </div>
 
             {flagged && (
-                <p className="mt-2 rounded-md bg-red-50 px-2.5 py-1.5 text-xs font-medium text-[#DC2626]">
+                <p className="mt-2 rounded-md bg-red-50 px-2.5 py-1.5 text-xs font-medium text-[#B91C1C]">
                     Admin requested a clearer replacement for this slot.
                 </p>
             )}
@@ -255,7 +255,7 @@ export function KycDocumentUploader({
                                     size="sm"
                                     disabled={uploading || deleting}
                                     onClick={() => void handleDelete()}
-                                    className="text-[#DC2626] hover:bg-red-50 hover:text-[#DC2626]"
+                                    className="text-[#B91C1C] hover:bg-red-50 hover:text-[#991B1B]"
                                 >
                                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                     Remove
